@@ -5,7 +5,8 @@ use clap::Parser;
 use itertools::Itertools;
 
 use std::collections::{ VecDeque };
-use std::fs;
+use std::fs::{ self, File };
+use std::io::{ Write };
 use std::path::PathBuf;
 
 
@@ -21,8 +22,8 @@ struct Cli
 	#[clap(long = "optionals")]
 	pub path_optionals: Option<PathBuf>,
 
-	#[clap(long = "branches", default_value = "1")]
-	pub max_branches: usize,
+	#[clap(long = "explorers", default_value = "1")]
+	pub num_explorers: usize,
 }
 
 
@@ -39,7 +40,7 @@ pub fn main()
 fn exec(args: Cli) -> Result<(), &'static str>
 {
 	let Cli {
-		max_width, max_height, path_targets, path_optionals, max_branches,
+		max_width, max_height, path_targets, path_optionals, num_explorers,
 	} = args;
 
 	/* These are the core words we really want in the crossword. */
@@ -65,34 +66,33 @@ fn exec(args: Cli) -> Result<(), &'static str>
 	/*
 		To work with lifetimes, we will keep ownership of the original strings inside `targets` and `optionals` under this function, `exec()`.
 	*/
+	let explorations = create(
+		max_width, max_height,
+		borrow(&targets), borrow(&optionals),
+		num_explorers,
+	);
 
-	create(max_width, max_height, borrow(&targets), borrow(&optionals), max_branches);
+	let mut f = File::create("crosswords.md").unwrap();
+
+	for explorer in explorations {
+		writeln!(f, "{}", explorer.crossword).unwrap();
+	}
 
 	Ok(())
 }
 
 
-fn create(
+fn create<'s>(
 	max_width: usize,
 	max_height: usize,
-	mut targets: VecDeque<Str>,
-	optionals: VecDeque<Str>,
-	max_branches: usize,
-)
+	mut targets: VecDeque<Str<'s>>,
+	optionals: VecDeque<Str<'s>>,
+	explorers: usize,
+) -> Vec<Explorer<'s>>
 {
-	let targets_count = targets.len();
-	let optionals_count = optionals.len();
-
 	let mut cwd = Crossword::with_size(max_width, max_height);
 	init::plus(&mut cwd, &mut targets);
-	let explorations = optimise::pack(cwd, targets, optionals, max_branches);
-
-	for Explorer{ crossword, optionals, .. } in explorations
-	{
-		println!("{crossword}");
-		println!("Inserted {} of {targets_count} target words", crossword.words().count());
-		println!("Used {} of {optionals_count} optional words", optionals_count - optionals.len());
-	}
+	optimise::pack(cwd, targets, optionals, explorers)
 }
 
 
@@ -102,7 +102,7 @@ fn prepare_words(raw: String) -> VecDeque<Vec<char>>
 		.filter(|s| !s.is_empty())
 		.map(|s|
 			s.chars()
-				.map(|c| c.to_ascii_uppercase())
+				.map(|c| c.to_ascii_lowercase())
 				.collect_vec()
 		)
 		.sorted_unstable_by_key(|s| s.len())
@@ -110,7 +110,7 @@ fn prepare_words(raw: String) -> VecDeque<Vec<char>>
 		.collect()
 }
 
-/// Create a shallow copy of `words` containing references to the original strings.
+/// Create a shallow copy of `words`, containing references to the original strings.
 fn borrow(words: &VecDeque<Vec<char>>) -> VecDeque<Str<'_>>
 {
 	words.iter().map(Vec::as_slice).collect()
