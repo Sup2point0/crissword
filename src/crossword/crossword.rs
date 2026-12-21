@@ -85,7 +85,8 @@ impl Crossword
 		}
 	}
 
-	fn check_can_insert_word(&self,
+	/// Check that `answer` can be inserted at `at` in `direction`.
+	pub fn check_can_insert_word(&self,
 		at: XY,
 		direction: Direction,
 		answer: impl AsRef<[char]>,
@@ -195,10 +196,24 @@ impl Crossword
 		self.check_can_insert_word(at, direction, answer)?;
 		
 		// 2nd pass to insert
+		self.unchecked_insert_word(at, direction, answer);
+
+		Ok(())
+	}
+	
+	pub fn unchecked_insert_word(&mut self,
+		at: XY,
+		direction: Direction,
+		answer: impl AsRef<[char]>,
+	)
+	{
+		let answer = answer.as_ref();
+		debug_assert!(answer.len() > 0);
+		
 		let (mut x, mut y) = at;
 
 		for c in answer {
-			self.try_insert_char((x, y), *c).expect("checked earlier");
+			self.try_insert_char((x, y), *c).expect("checked by caller");
 
 			match direction {
 				Direction::ACROSS => x += 1,
@@ -212,8 +227,6 @@ impl Crossword
 			y: at.1,
 			direction,
 		});
-
-		Ok(())
 	}
 
 	fn try_insert_char(&mut self, at: XY, c: char) -> Result<(), String>
