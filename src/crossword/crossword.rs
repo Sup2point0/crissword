@@ -85,6 +85,56 @@ impl Crossword
 		}
 	}
 
+	fn check_can_insert_word(&self,
+		at: XY,
+		direction: Direction,
+		answer: &Str,
+	) -> Result<(), String>
+	{
+		debug_assert!(answer.len() > 0);
+
+		let (mut x, mut y) = at;
+
+		self.check_size(x, y)?;
+
+		for (i, c) in answer.iter().enumerate() {
+			let already_there = self.check_can_insert_char((x, y), *c)?;
+
+			match direction {
+				ACROSS => {
+					if !already_there {
+						self.check_empty(x, y - 1)?;
+						self.check_empty(x, y + 1)?;
+
+						if i == 0 {
+							self.check_empty(x - 1, y)?;
+						} else if i == answer.len() - 1 {
+							self.check_empty(x + 1, y)?;
+						}
+					}
+					x += 1;
+				}
+				DOWN => {
+					if !already_there {
+						self.check_empty(x - 1, y)?;
+						self.check_empty(x + 1, y)?;
+
+						if i == 0 {
+							self.check_empty(x, y - 1)?;
+						} else if i == answer.len() - 1 {
+							self.check_empty(x, y + 1)?;
+						}
+					}
+					y += 1;
+				}
+			}
+		}
+		
+		self.check_size(x, y)?;
+
+		Ok(())
+	}
+
 	/// Check if it’s safe to insert `c` at `at`.
 	/// 
 	/// If not, return `Err`.
@@ -134,38 +184,13 @@ impl Crossword
 	pub fn try_insert_word(&mut self,
 		at: XY,
 		direction: Direction,
-		answer: &[char],
+		answer: &Str,
 	) -> Result<(), String>
 	{
 		debug_assert!(answer.len() > 0);
 
 		// 1st pass to verify word fits
-		let (mut x, mut y) = at;
-
-		self.check_size(x, y)?;
-
-		for c in answer {
-			let already_there = self.check_can_insert_char((x, y), *c)?;
-
-			match direction {
-				Direction::ACROSS => {
-					if !already_there {
-						self.check_empty(x, y - 1)?;
-						self.check_empty(x, y + 1)?;
-					}
-					x += 1;
-				}
-				Direction::DOWN => {
-					if !already_there {
-						self.check_empty(x - 1, y)?;
-						self.check_empty(x + 1, y)?;
-					}
-					y += 1;
-				}
-			}
-		}
-		
-		self.check_size(x, y)?;
+		self.check_can_insert_word(at, direction, answer)?;
 		
 		// 2nd pass to insert
 		let (mut x, mut y) = at;
