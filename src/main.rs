@@ -21,6 +21,9 @@ struct Cli
 	#[clap(long = "optionals")]
 	pub path_optionals: Option<PathBuf>,
 
+	#[clap(long = "pick-by", default_value = "longest")]
+	pub pick_strategy: PickStrategy,
+
 	#[clap(long = "explorers", default_value = "1")]
 	pub num_explorers: usize,
 }
@@ -39,7 +42,10 @@ pub fn main()
 fn exec(args: Cli) -> Result<(), &'static str>
 {
 	let Cli {
-		max_width, max_height, path_targets, path_optionals, num_explorers,
+		max_width, max_height,
+		path_targets, path_optionals,
+		pick_strategy,
+		num_explorers,
 	} = args;
 
 	/* These are the core words we really want in the crossword. */
@@ -68,6 +74,7 @@ fn exec(args: Cli) -> Result<(), &'static str>
 	create(
 		max_width, max_height,
 		borrow(&targets), borrow(&optionals),
+		pick_strategy,
 		num_explorers,
 	);
 
@@ -80,12 +87,13 @@ fn create(
 	max_height: usize,
 	mut targets: VecDeque<Str>,
 	optionals: VecDeque<Str>,
+	pick_strategy: PickStrategy,
 	num_explorers: usize,
 )
 {
 	let mut cwd = Crossword::with_size(max_width, max_height);
 	init::plus(&mut cwd, &mut targets);
-	optimise::pack(cwd, targets, optionals, num_explorers);
+	optimise::pack(cwd, targets, optionals, pick_strategy, num_explorers);
 }
 
 
