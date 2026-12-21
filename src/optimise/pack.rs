@@ -50,3 +50,39 @@ fn try_add_word(cwd: &mut Crossword, target: &Str) -> Result<(), ()>
 
 	Ok(())
 }
+
+
+#[cfg(test)]
+mod try_add_word
+{
+	use super::*;
+
+	use std::assert_matches;
+
+
+	mod across
+	{
+		use super::*;
+
+		#[test] fn first()
+		{
+			let mut cwd = Crossword::new();
+
+			assert_matches!( cwd.try_insert_word((0, 0), ACROSS, w!("intersectme")), Ok(..) );
+			assert_matches!( try_add_word(&mut cwd, w!("iota")), Ok(..) );
+
+			let words = cwd.words().collect_vec();
+			assert_eq!( words.len(), 2 );
+
+			assert_eq!( words[0].answer, *w!("intersectme") );
+			assert_eq!( words[0].x, 0 );
+			assert_eq!( words[0].y, 0 );
+			assert_eq!( words[0].direction, ACROSS );
+
+			assert_eq!( words[1].answer, *w!("iota") );
+			assert_eq!( words[1].x, 0 );
+			assert_eq!( words[1].y, 0 );
+			assert_eq!( words[1].direction, DOWN );
+		}
+	}
+}
