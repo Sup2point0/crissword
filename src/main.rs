@@ -21,10 +21,9 @@ struct Cli
 	#[clap(long = "optionals")]
 	pub path_optionals: Option<PathBuf>,
 
-	#[clap(long, default_value = "1")]
-	pub workers: usize,
+	#[clap(long = "branches", default_value = "1")]
+	pub max_branches: usize,
 }
-
 
 
 pub fn main()
@@ -40,7 +39,7 @@ pub fn main()
 fn exec(args: Cli) -> Result<(), &'static str>
 {
 	let Cli {
-		max_width, max_height, path_targets, path_optionals, workers,
+		max_width, max_height, path_targets, path_optionals, max_branches: workers,
 	} = args;
 
 	let targets_raw = fs::read_to_string(path_targets).unwrap();
@@ -71,7 +70,7 @@ fn create(
 	max_height: usize,
 	mut targets: VecDeque<Str>,
 	optionals: VecDeque<Str>,
-	workers: usize,
+	max_branches: usize,
 )
 {
 	let targets_count = targets.len();
@@ -79,9 +78,9 @@ fn create(
 
 	let mut cwd = Crossword::with_size(max_width, max_height);
 	init::plus(&mut cwd, &mut targets);
-	let explorations = optimise::pack(cwd, targets, optionals, workers);
+	let explorations = optimise::pack(cwd, targets, optionals, max_branches);
 
-	for Explorer { crossword, optionals, .. } in explorations
+	for Explorer{ crossword, optionals, .. } in explorations
 	{
 		println!("{crossword}");
 		println!("Inserted {} of {targets_count} target words", crossword.words().count());

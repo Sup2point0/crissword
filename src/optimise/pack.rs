@@ -11,6 +11,7 @@ pub fn pack(
 	crossword: Crossword,
 	targets: VecDeque<Str>,
 	optionals: VecDeque<Str>,
+	max_branches: usize,
 ) -> VecDeque<Explorer>
 {
 	let mut explorers = VecDeque::new();
@@ -19,18 +20,20 @@ pub fn pack(
 	while let Some(mut explorer) = explorers.pop_front()
 	{
 		let Some(target) = explorer.pick_best_word() else { break };
-		explorers.extend(try_add_word(explorer, target));
-		println!("> {} active explorers...", explorers.len());
+		try_add_word(explorer, target, &mut explorers, max_branches);
 	}
 
 	explorers
 }
 
 
-fn try_add_word(mut explorer: Explorer, target: Str) -> Vec<Explorer>
+fn try_add_word(
+	mut explorer: Explorer,
+	target: Str,
+	explorers: &mut VecDeque<Explorer>,
+	max_branches: usize,
+)
 {
-	let mut explorers = vec![];
-
 	let cwd = &explorer.crossword;
 
 	/* NOTE: Need clone since we are adding while iterating */
@@ -47,19 +50,19 @@ fn try_add_word(mut explorer: Explorer, target: Str) -> Vec<Explorer>
 
 			let direction = word.direction.flip();
 
-			if let Ok(..) = cwd.check_can_insert_word(
-				(x, y), direction, &*target
-			) {
+			if let Ok(..) = cwd.check_can_insert_word((x, y), direction, &*target)
+				&& explorers.len() < max_branches
+			{
 				let mut branch = explorer.clone();
 				branch.crossword.unchecked_insert_word((x, y), direction, &*target);
-				explorers.push(branch);
+				explorers.push_front(branch);
 			}
 		}
 	}
 
-	// can’t forget our original branch!
-	explorers.push(explorer);
-	explorers
+	// can’t forget to restore our original branch!
+	// explorers.push_back(explorer);
+	println!("> {} active explorers...", explorers.len());
 }
 
 
