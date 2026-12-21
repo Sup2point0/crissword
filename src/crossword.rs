@@ -40,8 +40,8 @@ impl Crossword
 	pub fn with_size(max_width: usize, max_height: usize) -> Self
 	{
 		Self {
-			max_width,
-			max_height,
+			max_width: max_width.max(1),
+			max_height: max_height.max(1),
 			..Default::default()
 		}
 	}
