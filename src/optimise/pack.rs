@@ -3,10 +3,12 @@ use crate::*;
 
 use itertools::Itertools;
 
-use std::collections::{ VecDeque };
+use std::collections::{ VecDeque, HashSet };
 
 
 static mut HIGH_SCORE: f32 = 0.0;
+
+pub const MAX_FAILURES: usize = 10;
 
 
 impl Evaluate for Crossword
@@ -26,7 +28,9 @@ impl Evaluate for Crossword
 }
 
 
-/// Add words `targets`  and `optionals` to `crossword`, trying to keep the crossword as _packed_ as possible.
+/// Add words from `targets` and `optionals` to `crossword`.
+/// 
+/// This does its best to fit _all_ words from `targets`, with help from `optionals`, to create a _packed_ and high-scoring crossword.
 pub fn pack<'s>(
 	crossword: Crossword,
 	targets: VecDeque<Str<'s>>,
@@ -39,39 +43,62 @@ pub fn pack<'s>(
 
 	let explorer = Explorer {
 		num_targets: targets.len(),
-		crossword, targets, optionals, pick_strategy,
+		crossword, targets, optionals,
+		failed: HashSet::new(),
+		pick_strategy,
 	};
 	step(explorer, &mut out);
 
 	out
 }
 
-/// Run one iteration of `explorer`, pushing the result to `out` if finished.
+/// Run one iteration of `explorer`, accumulating the result into `out` if finished.
 fn step<'s>(mut explorer: Explorer<'s>, out: &mut Vec<Explorer<'s>>)
 {
 	/* NOTE: Need to copy strategy to avoid borrow clashes */
 	let strategy = explorer.pick_strategy;
 
-	match strategy.pick_best_word(&mut explorer)
+	/* If we fail enough times, it’s probably an indication that it’s safe to stop since we can’t improve anymore */
+	for _ in 0..MAX_FAILURES
 	{
-		Some(target) => try_add_word(explorer, target, out),
-		None => {
-			let score = explorer.crossword.score();
-			unsafe {
-				if score > HIGH_SCORE {
-					HIGH_SCORE = score;
-					println!("{}", explorer.crossword);
-					println!("{score}");
+		if let Some((target, priority)) = strategy.pick_best_word(&mut explorer)
+		{
+			match try_add_word(&explorer, target, out)
+			{
+				/* We successfully fit a word! */
+				Ok(..) => break,
+
+				/* This word couldn’t go anywhere, restore it but mark it as failed */
+				Err(..) => {
+					match priority {
+						WordPriority::TARGET   => explorer.targets.push_back(target),
+						WordPriority::OPTIONAL => explorer.optionals.push_back(target),
+					}
+					explorer.failed.insert(target);
 				}
 			}
-			out.push(explorer);
 		}
 	}
+
+	/* Explorer has finished, this is the crossword it ended up with! */
+	let score = explorer.crossword.score();
+	unsafe {
+		if score > HIGH_SCORE {
+			HIGH_SCORE = score;
+			println!("{}", explorer.crossword);
+			println!("{score}");
+		}
+	}
+	out.push(explorer);
 }
 
-/// Explore every way of adding `target` to `explorer.crossword`, pushing the results to `out`.
-fn try_add_word<'s>(explorer: Explorer<'s>, target: Str, out: &mut Vec<Explorer<'s>>)
+/// Explore every way of adding `target` to `explorer.crossword`, accumulating the results into `out`.
+/// 
+/// Errors if the word could not be added.
+fn try_add_word<'s>(explorer: &Explorer<'s>, target: Str, out: &mut Vec<Explorer<'s>>) -> Result<(), ()>
 {
+	let mut res = Err(());
+
 	// TODO(minor) optimise to avoid dropping original `explorer`
 	let cwd = &explorer.crossword;
 
@@ -91,12 +118,16 @@ fn try_add_word<'s>(explorer: Explorer<'s>, target: Str, out: &mut Vec<Explorer<
 
 			if let Ok(..) = cwd.check_can_insert_word((x, y), direction, target)
 			{
+				res = Ok(());
+
 				let mut branch = explorer.clone();
 				branch.crossword.unchecked_insert_word((x, y), direction, target);
 				step(branch, out);
 			}
 		}
 	}
+
+	res
 }
 
 

@@ -13,7 +13,9 @@ use crate::*;
 impl PickStrategy
 {
 	/// Apply this strategy to pick the next word for `explorer` to try inserting into its crossword.
-	pub fn pick_best_word<'s>(&self, explorer: &mut Explorer<'s>) -> Option<Str<'s>>
+	/// 
+	/// Returns `None` if both target words and optional words have been exhausted (which is unlikely, but possible!).
+	pub fn pick_best_word<'s>(&self, explorer: &mut Explorer<'s>) -> Option<(Str<'s>, WordPriority)>
 	{
 		match self
 		{

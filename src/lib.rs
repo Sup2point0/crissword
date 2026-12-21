@@ -13,7 +13,7 @@ pub mod pick;
 pub use pick::{ PickStrategy };
 
 pub mod optimise;
-pub use optimise::{ Explorer };
+pub use optimise::{ Explorer, WordPriority };
 
 
 mod aliases;
