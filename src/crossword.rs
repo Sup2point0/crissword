@@ -13,6 +13,7 @@ pub enum Direction { ACROSS, DOWN }
 pub struct Crossword
 {
 	cells: HashMap<XY, char>,
+	words: Vec<(XY, Vec<char>)>,
 
 	x_min: isize,
 	x_max: isize,
@@ -61,20 +62,56 @@ impl Crossword
 	{
 		w.iter().any(|c| self.contains_char(*c))
 	}
+
+	fn check_can_insert_char(&self, at: XY, c: char) -> Result<(), String>
+	{
+		if let Some(existing) = self.get(at.0, at.1) && existing != c {
+			Err(format!("Cannot overwrite '{existing}' at {at:?} with '{c}'"))
+		} else {
+			Ok(())
+		}
+	}
 }
 
 /// Mutating
 impl Crossword
 {
-	pub fn try_insert_char(&mut self, at: XY, c: char) -> Result<(), String>
+	pub fn try_insert_word(&mut self,
+		at: XY,
+		direction: Direction,
+		word: &[char],
+	) -> Result<(), String>
 	{
-		if let Some(existing) = self.get(at.0, at.1) {
-			if existing != c {
-				return Err(format!("Tried to overwrite {existing} at {at:?} with {c}"))
-			} else {
-				return Ok(())
+		let (mut x, mut y) = at;
+
+		for c in word {
+			self.check_can_insert_char((x, y), *c)?;
+
+			match direction {
+				Direction::ACROSS => x += 1,
+				Direction::DOWN   => y += 1,
 			}
 		}
+		
+		let (mut x, mut y) = at;
+
+		for c in word {
+			self.try_insert_char((x, y), *c).expect("checked earlier");
+
+			match direction {
+				Direction::ACROSS => x += 1,
+				Direction::DOWN   => y += 1,
+			}
+		}
+
+		self.words.push(((x, y), word.to_owned()));
+
+		Ok(())
+	}
+
+	fn try_insert_char(&mut self, at: XY, c: char) -> Result<(), String>
+	{
+		self.check_can_insert_char(at, c)?;
 
 		self.x_min = self.x_min.min(at.0);
 		self.x_max = self.x_max.max(at.0);
@@ -85,21 +122,27 @@ impl Crossword
 
 		Ok(())
 	}
+}
 
-	pub fn try_insert_word(&mut self, at: XY, direction: Direction, word: &[char]) -> Result<(), String>
+/// Helpers
+impl Crossword
+{
+	/// Find all pairs of characters present in both `left` and `right`.
+	/// 
+	/// Returns an array containing pairs of indices `(i, j)`, where `i` is the index of that character in `left`, and `j` that in `right`.
+	pub fn find_intersections(left: &[char], right: &[char]) -> Vec<(usize, usize)>
 	{
-		let (mut x, mut y) = at;
+		let mut out = vec![];
 
-		for c in word {
-			self.try_insert_char((x, y), *c)?;
-
-			match direction {
-				Direction::ACROSS => x += 1,
-				Direction::DOWN   => y += 1,
+		for (i, c1) in left.iter().enumerate() {
+			for (j, c2) in right.iter().enumerate() {
+				if c1 == c2 {
+					out.push((i, j));
+				}
 			}
 		}
 
-		Ok(())
+		out
 	}
 }
 
