@@ -139,17 +139,21 @@ impl std::fmt::Display for Crossword
 {
 	fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result
 	{
-		let grid = self.as_grid();
+		write!(f, "┌─")?;
+		write!(f, "{}", "─".repeat(self.width()))?;
+		writeln!(f, "─┐")?;
 
-		for (i, row) in grid.iter().enumerate() {
-			if i > 0 {
-				writeln!(f)?;
-			}
-
+		for row in self.as_grid() {
+			write!(f, "│ ")?;
 			for cell in row {
 				write!(f, "{}", cell.unwrap_or('_'))?;
 			}
+			writeln!(f, " │")?;
 		}
+
+		write!(f, "└─")?;
+		write!(f, "{}", "─".repeat(self.width()))?;
+		write!(f, "─┘")?;
 
 		Ok(())
 	}
