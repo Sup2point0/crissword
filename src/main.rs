@@ -5,6 +5,7 @@ use itertools::Itertools;
 use std::collections::{ VecDeque };
 use std::env;
 use std::fs;
+use std::rc::{ Rc };
 
 
 pub fn main()
@@ -35,11 +36,19 @@ pub fn exec(mut args: VecDeque<String>) -> Result<(), &'static str>
 	let targets_raw = fs::read_to_string(path_targets).unwrap();
 	let targets = prepare_words(targets_raw);
 
+	if targets.is_empty() {
+		return Err(&format!("{path_targets} contained no target words!"))
+	}
+
 	let mut optionals = VecDeque::new();
 
 	if let Some(path_optionals) = args.pop_front() {
-		let pool_raw = fs::read_to_string(path_optionals).unwrap();
-		optionals = prepare_words(pool_raw);
+		let optionals_raw = fs::read_to_string(path_optionals).unwrap();
+		optionals = prepare_words(optionals_raw);
+
+		if optionals.is_empty() {
+			return Err(&format!("{path_optionals} contained no words!"))
+		}
 	}
 
 	create(max_width, max_height, targets, optionals);
@@ -50,30 +59,30 @@ pub fn exec(mut args: VecDeque<String>) -> Result<(), &'static str>
 fn create(
 	max_width: usize,
 	max_height: usize,
-	mut targets: VecDeque<Vec<char>>,
-	mut optionals: VecDeque<Vec<char>>,
+	mut targets: VecDeque<Str>,
+	mut optionals: VecDeque<Str>,
 )
 {
 	let target_count = targets.len();
-	let optionals_count = optionals.len();
 
 	let mut cwd = Crossword::with_size(max_width, max_height);
 	init::plus(&mut cwd, &mut targets);
-	optimise::pack(&mut cwd, &mut targets, &mut optionals);
+	let results = optimise::pack(cwd, targets, optionals);
 
-	println!("{cwd}");
-	println!("Inserted {} of {target_count} target words", cwd.words().count());
-	println!("Used {} of {optionals_count} optional words", optionals.len() - optionals_count);
+	for each in results {
+		println!("{each}");
+		println!("Inserted {} of {target_count} target words", cwd.words().count());
+	}
 }
 
-fn prepare_words(raw: String) -> VecDeque<Vec<char>>
+fn prepare_words(raw: String) -> VecDeque<Str>
 {
 	raw.lines()
 		.filter(|s| !s.is_empty())
 		.map(|s|
 			s.chars()
 				.map(|c| c.to_ascii_uppercase())
-				.collect_vec()
+				.collect::<Str>()
 		)
 		.sorted_unstable_by_key(|s| s.len())
 		.rev()

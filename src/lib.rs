@@ -11,4 +11,4 @@ pub mod optimise;
 
 
 mod aliases;
-pub(crate) use aliases::*;
+pub use aliases::{ XY, Str };

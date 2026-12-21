@@ -88,9 +88,10 @@ impl Crossword
 	fn check_can_insert_word(&self,
 		at: XY,
 		direction: Direction,
-		answer: &Str,
+		answer: impl AsRef<[char]>,
 	) -> Result<(), String>
 	{
+		let answer = answer.as_ref();
 		debug_assert!(answer.len() > 0);
 
 		let (mut x, mut y) = at;
@@ -184,9 +185,10 @@ impl Crossword
 	pub fn try_insert_word(&mut self,
 		at: XY,
 		direction: Direction,
-		answer: &Str,
+		answer: impl AsRef<[char]>,
 	) -> Result<(), String>
 	{
+		let answer = answer.as_ref();
 		debug_assert!(answer.len() > 0);
 
 		// 1st pass to verify word fits
@@ -235,9 +237,14 @@ impl Crossword
 	/// Find all pairs of characters present in both `left` and `right`.
 	/// 
 	/// Returns an array containing pairs of indices `(i, j)`, where `i` is the index of that character in `left`, and `j` that in `right`.
-	pub fn find_intersections(left: &[char], right: &[char]) -> Vec<(usize, usize)>
+	pub fn find_intersections(
+		left: impl AsRef<[char]>,
+		right: impl AsRef<[char]>
+	) -> Vec<(usize, usize)>
 	{
+		let left = left.as_ref();
 		debug_assert!(left.len() > 0);
+		let right = right.as_ref();
 		debug_assert!(right.len() > 0);
 
 		let mut out = vec![];
@@ -251,15 +258,6 @@ impl Crossword
 		}
 
 		out
-	}
-}
-
-/// Evaluating
-impl Crossword
-{
-	pub fn cost(&self) -> f32
-	{
-		todo!()
 	}
 }
 
