@@ -11,15 +11,9 @@ pub struct Explorer<'s>
 	pub targets: VecDeque<Str<'s>>,
 	pub optionals: VecDeque<Str<'s>>,
 
+	/// What strategy are we using for picking the next word to insert?
+	pub pick_strategy: PickStrategy,
+
 	/// How many target words did we originally need to include?
 	pub num_targets: usize,
-}
-
-impl<'s> Explorer<'s>
-{
-	pub fn pick_best_word(&mut self) -> Option<Str<'s>>
-	{
-		self.targets.pop_front()
-			.or_else(|| self.optionals.pop_front())
-	}
 }

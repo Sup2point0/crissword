@@ -31,6 +31,7 @@ pub fn pack<'s>(
 	crossword: Crossword,
 	targets: VecDeque<Str<'s>>,
 	optionals: VecDeque<Str<'s>>,
+	pick_strategy: PickStrategy,
 	_num_explorers: usize,  // TODO
 ) -> Vec<Explorer<'s>>
 {
@@ -38,7 +39,7 @@ pub fn pack<'s>(
 
 	let explorer = Explorer {
 		num_targets: targets.len(),
-		crossword, targets, optionals,
+		crossword, targets, optionals, pick_strategy,
 	};
 	step(explorer, &mut out);
 
@@ -48,7 +49,10 @@ pub fn pack<'s>(
 /// Run one iteration of `explorer`, pushing the result to `out` if finished.
 fn step<'s>(mut explorer: Explorer<'s>, out: &mut Vec<Explorer<'s>>)
 {
-	match explorer.pick_best_word()
+	/* NOTE: Need to copy strategy to avoid borrow clashes */
+	let strategy = explorer.pick_strategy;
+
+	match strategy.pick_best_word(&mut explorer)
 	{
 		Some(target) => try_add_word(explorer, target, out),
 		None => {
