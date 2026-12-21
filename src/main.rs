@@ -69,7 +69,12 @@ fn create(
 fn prepare_words(raw: String) -> VecDeque<Vec<char>>
 {
 	raw.lines()
-		.map(|s| s.chars().collect_vec())
+		.filter(|s| !s.is_empty())
+		.map(|s|
+			s.chars()
+				.map(|c| c.to_ascii_uppercase())
+				.collect_vec()
+		)
 		.sorted_unstable_by_key(|s| s.len())
 		.rev()
 		.collect()
