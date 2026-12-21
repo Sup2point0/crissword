@@ -183,20 +183,20 @@ impl std::fmt::Display for Crossword
 	fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result
 	{
 		write!(f, "┌─")?;
-		write!(f, "{}", "─".repeat(self.width()))?;
-		writeln!(f, "─┐")?;
+		write!(f, "{}", "─".repeat(self.width() * 2))?;
+		writeln!(f, "┐")?;
 
 		for row in self.as_grid() {
 			write!(f, "│ ")?;
 			for cell in row {
-				write!(f, "{}", cell.unwrap_or('_'))?;
+				write!(f, "{} ", cell.unwrap_or('·'))?;
 			}
-			writeln!(f, " │")?;
+			writeln!(f, "│")?;
 		}
 
 		write!(f, "└─")?;
-		write!(f, "{}", "─".repeat(self.width()))?;
-		write!(f, "─┘")?;
+		write!(f, "{}", "─".repeat(self.width() * 2))?;
+		write!(f, "┘")?;
 
 		Ok(())
 	}
@@ -282,7 +282,7 @@ mod try_insert_word
 		assert_eq!( cwd.get(1, 3), Some('e') );
 		assert_eq!( cwd.get(2, 3), Some('s') );
 		assert_eq!( cwd.get(3, 3), Some('t') );
-		
+
 		assert_eq!( cwd.get(0, 0), Some('t') );
 		assert_eq!( cwd.get(0, 1), Some('e') );
 		assert_eq!( cwd.get(0, 2), Some('s') );
