@@ -7,7 +7,9 @@ mod crossword;
 pub use crossword::{ Crossword, Word, Direction, ACROSS, DOWN };
 
 pub mod init;
+
 pub mod optimise;
+pub use optimise::{ Explorer };
 
 
 mod aliases;

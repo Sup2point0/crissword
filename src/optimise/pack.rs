@@ -3,52 +3,63 @@ use crate::*;
 use itertools::Itertools;
 
 use std::collections::{ VecDeque };
+use std::rc::{ Rc };
 
 
+/// Add words `targets`  and `optionals` to `crossword`, trying to keep the crossword as _packed_ as possible.
 pub fn pack(
-	mut cwd: &mut Crossword,
-	target_words: &mut VecDeque<Str>,
-	word_pool: &mut VecDeque<Str>,
-)
+	crossword: Crossword,
+	targets: VecDeque<Str>,
+	optionals: VecDeque<Str>,
+) -> VecDeque<Explorer>
 {
-	while let Some(target_word) = target_words.pop_front() {
-		match try_add_word(cwd, &target_word) {
-			Ok(..)  => continue,
-			Err(..) => {
-				target_words.push_back(target_word);
-			}
-		}
+	let mut explorers = VecDeque::new();
+	explorers.push_back(Explorer { crossword, targets, optionals });
+
+	while let Some(mut explorer) = explorers.pop_front()
+	{
+		let Some(target) = explorer.pick_best_word() else { break };
+		explorers.extend(try_add_word(explorer, target));
+		println!("> {} active explorers...", explorers.len());
 	}
+
+	explorers
 }
 
 
-fn try_add_word(cwd: &mut Crossword, target: &Str) -> Result<(), ()>
+fn try_add_word(mut explorer: Explorer, target: Str) -> Vec<Explorer>
 {
+	let mut explorers = vec![];
+
+	let cwd = &explorer.crossword;
+
 	/* NOTE: Need clone since we are adding while iterating */
 	for word in cwd.words().cloned().collect_vec()
 	{
-		if let Some(&(i, j)) = Crossword::find_intersections(&word.answer, target).first() {
+		for (i, j) in Crossword::find_intersections(&word.answer, &*target) {
 			let x;
 			let y;
 
 			match word.direction {
-				ACROSS => {
-					x = word.x + i as isize;
-					y = word.y - j as isize;
-				}
-				DOWN => {
-					x = word.x - i as isize;
-					y = word.y + i as isize;
-				}
+				ACROSS => { x = word.x + i as isize; y = word.y - j as isize; }
+				DOWN   => { x = word.x - i as isize; y = word.y + i as isize; }
 			}
 
-			if cwd.try_insert_word((x, y), word.direction.flip(), target).is_ok() {
-				break
+			let direction = word.direction.flip();
+
+			if let Ok(..) = cwd.check_can_insert_word(
+				(x, y), direction, &*target
+			) {
+				let mut branch = explorer.clone();
+				branch.crossword.unchecked_insert_word((x, y), direction, &*target);
+				explorers.push(branch);
 			}
 		}
 	}
 
-	Ok(())
+	// can’t forget our original branch!
+	explorers.push(explorer);
+	explorers
 }
 
 
