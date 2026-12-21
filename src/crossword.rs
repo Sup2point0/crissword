@@ -75,3 +75,11 @@ impl Crossword
 		w.iter().any(|c| self.contains_char(*c))
 	}
 }
+
+impl Crossword
+{
+	pub fn cost(&self) -> f32
+	{
+		todo!()
+	}
+}

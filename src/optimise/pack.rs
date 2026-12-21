@@ -32,12 +32,3 @@ fn try_add_word(word: &[char]) -> Result<(), ()>
 {
 	Err(())
 }
-
-
-impl Crossword
-{
-	fn cost(&self) -> f64
-	{
-		todo!()
-	}
-}
