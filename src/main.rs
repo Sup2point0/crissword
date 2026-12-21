@@ -1,57 +1,67 @@
 use crissword::*;
 
+use clap;
+use clap::Parser;
 use itertools::Itertools;
 
 use std::collections::{ VecDeque };
-use std::env;
 use std::fs;
-use std::rc::{ Rc };
+use std::path::PathBuf;
+
+
+#[derive(clap::Parser)]
+struct Cli
+{
+	pub max_width: usize,
+	pub max_height: usize,
+
+	#[clap(long = "targets")]
+	pub path_targets: PathBuf,
+
+	#[clap(long = "optionals")]
+	pub path_optionals: Option<PathBuf>,
+
+	#[clap(long, default_value = "1")]
+	pub workers: usize,
+}
+
 
 
 pub fn main()
 {
-	let args: VecDeque<String> = env::args().skip(1).collect();
+	let cli = Cli::parse();
 
-	match exec(args) {
+	match exec(cli) {
 		Ok(..) => {},
 		Err(e) => println!("{e}"),
 	}
 }
 
-pub fn exec(mut args: VecDeque<String>) -> Result<(), &'static str>
+fn exec(args: Cli) -> Result<(), &'static str>
 {
-	let max_width = args.pop_front()
-		.ok_or("Please provide a max width for the crossword!")?
-		.parse::<usize>()
-		.map_err(|_| "Please provide a valid max width!\n\nUsage: crissword <width> <height> <target-words> <optional-words?>")?;
-
-	let max_height = args.pop_front()
-		.ok_or("Please provide a max height for the crossword!")?
-		.parse::<usize>()
-		.map_err(|_| "Please provide a valid max height!\n\nUsage: crissword <width> <height> <target-words> <optional-words?>")?;
-
-	let path_targets = args.pop_front()
-		.expect("Please provide a file containing the words for the crossword!");
+	let Cli {
+		max_width, max_height, path_targets, path_optionals, workers,
+	} = args;
 
 	let targets_raw = fs::read_to_string(path_targets).unwrap();
 	let targets = prepare_words(targets_raw);
 
 	if targets.is_empty() {
-		return Err(&format!("{path_targets} contained no target words!"))
+		return Err("Your first file contained no target words!")
 	}
 
 	let mut optionals = VecDeque::new();
 
-	if let Some(path_optionals) = args.pop_front() {
+	if let Some(path_optionals) = path_optionals {
 		let optionals_raw = fs::read_to_string(path_optionals).unwrap();
 		optionals = prepare_words(optionals_raw);
 
 		if optionals.is_empty() {
-			return Err(&format!("{path_optionals} contained no words!"))
+			return Err("Your second file contained no optional words!")
 		}
 	}
 
-	create(max_width, max_height, targets, optionals);
+	create(max_width, max_height, targets, optionals, workers);
 
 	Ok(())
 }
@@ -60,18 +70,22 @@ fn create(
 	max_width: usize,
 	max_height: usize,
 	mut targets: VecDeque<Str>,
-	mut optionals: VecDeque<Str>,
+	optionals: VecDeque<Str>,
+	workers: usize,
 )
 {
-	let target_count = targets.len();
+	let targets_count = targets.len();
+	let optionals_count = optionals.len();
 
 	let mut cwd = Crossword::with_size(max_width, max_height);
 	init::plus(&mut cwd, &mut targets);
-	let results = optimise::pack(cwd, targets, optionals);
+	let explorations = optimise::pack(cwd, targets, optionals, workers);
 
-	for each in results {
-		println!("{each}");
-		println!("Inserted {} of {target_count} target words", cwd.words().count());
+	for Explorer { crossword, optionals, .. } in explorations
+	{
+		println!("{crossword}");
+		println!("Inserted {} of {targets_count} target words", crossword.words().count());
+		println!("Used {} of {optionals_count} optional words", optionals_count - optionals.len());
 	}
 }
 
