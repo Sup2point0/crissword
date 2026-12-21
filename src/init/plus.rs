@@ -17,10 +17,11 @@ pub fn plus(words: &mut Vec<Vec<char>>) -> Result<Crossword, String>
 	cwd.try_insert_word((0, 0), ACROSS, &first)?;
 
 	for word in words {
-		if let Some(&(i, j)) = Crossword::find_intersections(word, &first).first() {
+		if let Some(&(i, j)) = Crossword::find_intersections(&first, word).first() {
 			let x = i as isize;
 			let y = -(j as isize);
 			cwd.try_insert_word((x, y), DOWN, word).unwrap();
+			break;
 		}
 	}
 
