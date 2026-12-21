@@ -39,9 +39,10 @@ pub fn main()
 fn exec(args: Cli) -> Result<(), &'static str>
 {
 	let Cli {
-		max_width, max_height, path_targets, path_optionals, max_branches: workers,
+		max_width, max_height, path_targets, path_optionals, max_branches,
 	} = args;
 
+	/* These are the core words we really want in the crossword. */
 	let targets_raw = fs::read_to_string(path_targets).unwrap();
 	let targets = prepare_words(targets_raw);
 
@@ -49,6 +50,7 @@ fn exec(args: Cli) -> Result<(), &'static str>
 		return Err("Your first file contained no target words!")
 	}
 
+	/* This is a large pool of words to pick from, to flesh out the crossword. */
 	let mut optionals = VecDeque::new();
 
 	if let Some(path_optionals) = path_optionals {
@@ -60,10 +62,15 @@ fn exec(args: Cli) -> Result<(), &'static str>
 		}
 	}
 
-	create(max_width, max_height, targets, optionals, workers);
+	/*
+		To work with lifetimes, we will keep ownership of the original strings inside `targets` and `optionals` under this function, `exec()`.
+	*/
+
+	create(max_width, max_height, borrow(&targets), borrow(&optionals), max_branches);
 
 	Ok(())
 }
+
 
 fn create(
 	max_width: usize,
@@ -88,16 +95,23 @@ fn create(
 	}
 }
 
-fn prepare_words(raw: String) -> VecDeque<Str>
+
+fn prepare_words(raw: String) -> VecDeque<Vec<char>>
 {
 	raw.lines()
 		.filter(|s| !s.is_empty())
 		.map(|s|
 			s.chars()
 				.map(|c| c.to_ascii_uppercase())
-				.collect::<Str>()
+				.collect_vec()
 		)
 		.sorted_unstable_by_key(|s| s.len())
 		.rev()
 		.collect()
+}
+
+/// Create a shallow copy of `words` containing references to the original strings.
+fn borrow(words: &VecDeque<Vec<char>>) -> VecDeque<Str<'_>>
+{
+	words.iter().map(Vec::as_slice).collect()
 }

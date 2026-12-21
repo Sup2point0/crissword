@@ -3,16 +3,15 @@ use crate::*;
 use itertools::Itertools;
 
 use std::collections::{ VecDeque };
-use std::rc::{ Rc };
 
 
 /// Add words `targets`  and `optionals` to `crossword`, trying to keep the crossword as _packed_ as possible.
-pub fn pack(
+pub fn pack<'s>(
 	crossword: Crossword,
-	targets: VecDeque<Str>,
-	optionals: VecDeque<Str>,
+	targets: VecDeque<Str<'s>>,
+	optionals: VecDeque<Str<'s>>,
 	max_branches: usize,
-) -> VecDeque<Explorer>
+) -> VecDeque<Explorer<'s>>
 {
 	let mut explorers = VecDeque::new();
 	explorers.push_back(Explorer { crossword, targets, optionals });
@@ -27,10 +26,10 @@ pub fn pack(
 }
 
 
-fn try_add_word(
-	mut explorer: Explorer,
+fn try_add_word<'s>(
+	explorer: Explorer<'s>,
 	target: Str,
-	explorers: &mut VecDeque<Explorer>,
+	explorers: &mut VecDeque<Explorer<'s>>,
 	max_branches: usize,
 )
 {
@@ -60,8 +59,6 @@ fn try_add_word(
 		}
 	}
 
-	// can’t forget to restore our original branch!
-	// explorers.push_back(explorer);
 	println!("> {} active explorers...", explorers.len());
 }
 

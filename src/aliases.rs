@@ -1,8 +1,7 @@
 //! Global type aliases for convenience
 
-use std::rc::{ Rc };
-
 
 pub type XY = (isize, isize);
 
-pub type Str = Rc<[char]>;
+/// The word representation we are using for easy random access and cloning.
+pub type Str<'r> = &'r [char];
