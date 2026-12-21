@@ -85,14 +85,14 @@ impl Crossword
 		}
 	}
 
-	/// Check if it’s safe to insert `c` at `xy`.
+	/// Check if it’s safe to insert `c` at `at`.
 	/// 
 	/// If not, return `Err`.
 	/// 
 	/// If it is safe, return `Ok(true)` if it’s because the character we wanted to insert is already there; otherwise return `Ok(false)`.
-	fn check_can_insert_char(&self, xy: XY, c: char) -> Result<bool, String>
+	fn check_can_insert_char(&self, at: XY, c: char) -> Result<bool, String>
 	{
-		let (x, y) = xy;
+		let (x, y) = at;
 
 		if let Some(existing) = self.get(x, y) {
 			if existing != c {
@@ -181,7 +181,9 @@ impl Crossword
 
 		self.words.push(Word {
 			answer: answer.to_vec(),
-			x, y, direction,
+			x: at.0,
+			y: at.1,
+			direction,
 		});
 
 		Ok(())
@@ -288,18 +290,30 @@ impl std::fmt::Display for Crossword
 
 
 #[cfg(test)]
-macro_rules! w {
-	($s:literal) => { &$s.chars().collect_vec() };
-}
+use std::assert_matches;
 
+
+#[cfg(test)]
+mod words
+{
+	use super::*;
+
+	#[test] fn one()
+	{
+		let mut cwd = Crossword::new();
+		assert_matches!( cwd.try_insert_word((0, 0), ACROSS, w!("test")), Ok(..) );
+		assert!( !cwd.words.is_empty() );
+		assert_eq!( cwd.words[0].answer, *w!("test") );
+		assert_eq!( cwd.words[0].x, 0 );
+		assert_eq!( cwd.words[0].y, 0 );
+		assert_eq!( cwd.words[0].direction, ACROSS );
+	}
+}
 
 #[cfg(test)]
 mod try_insert_word
 {
 	use super::*;
-
-	use std::assert_matches;
-
 
 	#[test] fn across()
 	{
