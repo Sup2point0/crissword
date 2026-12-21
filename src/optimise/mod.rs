@@ -3,18 +3,9 @@
 mod explorer;
 pub use explorer::{ Explorer };
 
+mod evaluate;
+pub(self) use evaluate::{ Evaluate };
+
 mod pack;
 pub use pack::{ pack };
 
-
-pub(self) trait Evaluate
-{
-	/// How good do we think this _unfinished_ crossword is looking so far?
-	fn potential(&self) -> f32
-	{
-		self.score()
-	}
-
-	/// How good do we think this _finished_ crossword looks?
-	fn score(&self) -> f32;
-}
