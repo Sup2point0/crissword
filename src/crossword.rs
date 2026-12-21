@@ -89,18 +89,24 @@ impl Crossword
 			return Err(format!("Cannot overwrite '{existing}' at ({x}, {y}) with '{c}'"))
 		}
 
+		Ok(())
+	}
+
+	fn check_size(&self, x: isize, y: isize) -> Result<(), String>
+	{
 		let width_new = 1 + x.abs_diff(self.x_min).max(x.abs_diff(self.x_max));
 		let height_new = 1 + y.abs_diff(self.y_min).max(y.abs_diff(self.y_max));
 
 		if width_new > self.max_width {
 			return Err(format!(
-				"Cannot insert '{c}' at ({x}, {y}); would increase width {} -> {width_new} which exceeds maximum allowed width of {}",
+				"Cannot insert at ({x}, {y}); would increase width {} -> {width_new} which exceeds maximum allowed width of {}",
 				self.width(), self.max_width
 			))
 		}
+		
 		if height_new > self.max_height {
 			return Err(format!(
-				"Cannot insert '{c}' at ({x}, {y}); would increase height {} -> {height_new} which exceeds maximum allowed height of {}",
+				"Cannot insert at ({x}, {y}); would increase height {} -> {height_new} which exceeds maximum allowed height of {}",
 				self.height(), self.max_height
 			))
 		}
@@ -118,7 +124,12 @@ impl Crossword
 		word: &[char],
 	) -> Result<(), String>
 	{
+		debug_assert!(word.len() > 0);
+
+		// 1st pass to verify word fits
 		let (mut x, mut y) = at;
+
+		self.check_size(x, y)?;
 
 		for c in word {
 			self.check_can_insert_char((x, y), *c)?;
@@ -129,6 +140,9 @@ impl Crossword
 			}
 		}
 		
+		self.check_size(x, y)?;
+		
+		// 2nd pass to insert
 		let (mut x, mut y) = at;
 
 		for c in word {
@@ -168,6 +182,9 @@ impl Crossword
 	/// Returns an array containing pairs of indices `(i, j)`, where `i` is the index of that character in `left`, and `j` that in `right`.
 	pub fn find_intersections(left: &[char], right: &[char]) -> Vec<(usize, usize)>
 	{
+		debug_assert!(left.len() > 0);
+		debug_assert!(right.len() > 0);
+
 		let mut out = vec![];
 
 		for (i, c1) in left.iter().enumerate() {
