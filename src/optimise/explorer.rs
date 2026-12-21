@@ -10,6 +10,9 @@ pub struct Explorer<'s>
 	pub crossword: Crossword,
 	pub targets: VecDeque<Str<'s>>,
 	pub optionals: VecDeque<Str<'s>>,
+
+	/// How many target words did we originally need to include?
+	pub num_targets: usize,
 }
 
 impl<'s> Explorer<'s>

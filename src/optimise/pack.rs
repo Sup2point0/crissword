@@ -1,8 +1,29 @@
+use super::{ Evaluate };
 use crate::*;
 
 use itertools::Itertools;
 
 use std::collections::{ VecDeque };
+
+
+static mut HIGH_SCORE: f32 = 0.0;
+
+
+impl Evaluate for Crossword
+{
+	fn score(&self) -> f32
+	{
+		(
+			100.0 * (
+				0.0
+				+ 1.0 * self.aspect_ratio()
+				+ 2.0 * self.density()
+				+ 2.0 * self.peak_density(4)
+				+ 1.0 * self.tidiness()
+			)
+		).round()
+	}
+}
 
 
 /// Add words `targets`  and `optionals` to `crossword`, trying to keep the crossword as _packed_ as possible.
@@ -14,7 +35,13 @@ pub fn pack<'s>(
 ) -> Vec<Explorer<'s>>
 {
 	let mut out = vec![];
-	step(Explorer { crossword, targets, optionals }, &mut out);
+
+	let explorer = Explorer {
+		num_targets: targets.len(),
+		crossword, targets, optionals,
+	};
+	step(explorer, &mut out);
+
 	out
 }
 
@@ -25,7 +52,14 @@ fn step<'s>(mut explorer: Explorer<'s>, out: &mut Vec<Explorer<'s>>)
 	{
 		Some(target) => try_add_word(explorer, target, out),
 		None => {
-			println!("{}", explorer.crossword);
+			let score = explorer.crossword.score();
+			unsafe {
+				if score > HIGH_SCORE {
+					HIGH_SCORE = score;
+					println!("{}", explorer.crossword);
+					println!("{score}");
+				}
+			}
 			out.push(explorer);
 		}
 	}
@@ -34,12 +68,14 @@ fn step<'s>(mut explorer: Explorer<'s>, out: &mut Vec<Explorer<'s>>)
 /// Explore every way of adding `target` to `explorer.crossword`, pushing the results to `out`.
 fn try_add_word<'s>(explorer: Explorer<'s>, target: Str, out: &mut Vec<Explorer<'s>>)
 {
+	// TODO(minor) optimise to avoid dropping original `explorer`
 	let cwd = &explorer.crossword;
 
 	for word in cwd.words().collect_vec()
 	{
-		for (i, j) in Crossword::find_intersections(&word.answer, &*target)
+		for (i, j) in Crossword::find_intersections(&word.answer, target)
 		{
+			/* Calculate where we should start from, to intersect with this word */
 			let x: isize;
 			let y: isize;
 			match word.direction {
@@ -49,10 +85,10 @@ fn try_add_word<'s>(explorer: Explorer<'s>, target: Str, out: &mut Vec<Explorer<
 			
 			let direction = word.direction.flip();
 
-			if let Ok(..) = cwd.check_can_insert_word((x, y), direction, &*target)
+			if let Ok(..) = cwd.check_can_insert_word((x, y), direction, target)
 			{
 				let mut branch = explorer.clone();
-				branch.crossword.unchecked_insert_word((x, y), direction, &*target);
+				branch.crossword.unchecked_insert_word((x, y), direction, target);
 				step(branch, out);
 			}
 		}
