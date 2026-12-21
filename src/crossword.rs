@@ -13,7 +13,7 @@ pub enum Direction { ACROSS, DOWN }
 pub struct Crossword
 {
 	cells: HashMap<XY, char>,
-	words: Vec<(XY, Vec<char>)>,
+	words: Vec<(XY, Word)>,
 
 	x_min: isize,
 	x_max: isize,

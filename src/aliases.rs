@@ -2,3 +2,5 @@
 
 
 pub type XY = (isize, isize);
+
+pub type Word = Vec<char>;

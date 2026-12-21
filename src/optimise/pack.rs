@@ -1,20 +1,16 @@
-use crate::Crossword;
+use crate::*;
 
 use itertools::Itertools;
 
 use std::collections::{ VecDeque };
 
 
-pub fn optimise(
-	target_words: &[impl AsRef<str>],
-	word_pool: &[impl AsRef<str>],
+pub fn pack(
+	mut cwd: Crossword,
+	target_words: &mut VecDeque<Word>,
+	word_pool: &mut VecDeque<Word>,
 ) -> Crossword
 {
-	let mut target_words: VecDeque<Vec<char>> = target_words.iter()
-		.map(|s| s.as_ref().chars().collect_vec())
-		.sorted_unstable_by_key(|s| s.len())
-		.collect();
-
 	while let Some(target_word) = target_words.pop_front() {
 		match try_add_word(&target_word) {
 			Ok(..)  => continue,
@@ -24,7 +20,7 @@ pub fn optimise(
 		}
 	}
 
-	todo!()
+	cwd
 }
 
 

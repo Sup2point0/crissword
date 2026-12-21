@@ -1,20 +1,18 @@
 use crate::*;
 
+use std::collections::{ VecDeque };
 
-/// Initialise a crossword by inserting the 2 longest words from `words` in a ‘+’ formation.
-pub fn plus(words: &mut Vec<Vec<char>>) -> Result<Crossword, String>
+
+/// Initialise a crossword by inserting the first 2 words from `words` in a ‘+’ formation.
+pub fn plus(words: &mut VecDeque<Word>) -> Crossword
 {
-	if words.len() < 2 {
-		return Err(format!("`plus()` requires at least 2 words, but got only {}", words.len()))
-	}
-
-	words.sort_unstable_by_key(|w| w.len());
-	words.reverse();
-
-	let first = words.remove(0);
-
 	let mut cwd = Crossword::new();
-	cwd.try_insert_word((0, 0), ACROSS, &first)?;
+
+	let Some(first) = words.pop_front() else {
+		return cwd
+	};
+
+	cwd.try_insert_word((0, 0), ACROSS, &first).unwrap();
 
 	for word in words {
 		if let Some(&(i, j)) = Crossword::find_intersections(&first, word).first() {
@@ -25,5 +23,5 @@ pub fn plus(words: &mut Vec<Vec<char>>) -> Result<Crossword, String>
 		}
 	}
 
-	Ok(cwd)
+	cwd
 }
