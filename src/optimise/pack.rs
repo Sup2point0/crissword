@@ -44,9 +44,9 @@ fn try_add_word<'s>(explorer: Explorer<'s>, target: Str, out: &mut Vec<Explorer<
 			let y: isize;
 			match word.direction {
 				ACROSS => { x = word.x + i as isize; y = word.y - j as isize; }
-				DOWN   => { x = word.x - i as isize; y = word.y + i as isize; }
+				DOWN   => { x = word.x - j as isize; y = word.y + i as isize; }
 			}
-
+			
 			let direction = word.direction.flip();
 
 			if let Ok(..) = cwd.check_can_insert_word((x, y), direction, &*target)
