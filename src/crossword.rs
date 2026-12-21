@@ -14,9 +14,6 @@ pub struct Crossword
 {
 	cells: HashMap<XY, char>,
 
-	width: usize,
-	height: usize,
-
 	x_min: isize,
 	x_max: isize,
 	y_min: isize,
@@ -34,12 +31,16 @@ impl Crossword
 /// Accessors
 impl Crossword
 {
-	pub fn width(&self) -> usize {
-		self.width
+	pub fn width(&self) -> usize
+	{
+		debug_assert!(self.x_max >= self.x_min);
+		(self.x_max - self.x_min + 1) as usize
 	}
 
-	pub fn height(&self) -> usize {
-		self.height
+	pub fn height(&self) -> usize
+	{
+		debug_assert!(self.y_max >= self.y_min);
+		(self.y_max - self.y_min + 1) as usize
 	}
 }
 
