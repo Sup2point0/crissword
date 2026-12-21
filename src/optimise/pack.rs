@@ -10,24 +10,20 @@ pub fn pack<'s>(
 	crossword: Crossword,
 	targets: VecDeque<Str<'s>>,
 	optionals: VecDeque<Str<'s>>,
-	explorers: usize,
+	_num_explorers: usize,  // TODO
 ) -> Vec<Explorer<'s>>
 {
 	let mut out = vec![];
-	step(Explorer { crossword, targets, optionals }, explorers, &mut out);
+	step(Explorer { crossword, targets, optionals }, &mut out);
 	out
 }
 
-
-fn step<'s>(
-	mut explorer: Explorer<'s>,
-	explorers: usize,
-	out: &mut Vec<Explorer<'s>>,
-)
+/// Run one iteration of `explorer`, pushing the result to `out` if finished.
+fn step<'s>(mut explorer: Explorer<'s>, out: &mut Vec<Explorer<'s>>)
 {
 	match explorer.pick_best_word()
 	{
-		Some(target) => try_add_word(explorer, target, explorers, out),
+		Some(target) => try_add_word(explorer, target, out),
 		None => {
 			println!("{}", explorer.crossword);
 			out.push(explorer);
@@ -35,12 +31,8 @@ fn step<'s>(
 	}
 }
 
-fn try_add_word<'s>(
-	explorer: Explorer<'s>,
-	target: Str,
-	explorers: usize,
-	out: &mut Vec<Explorer<'s>>,
-)
+/// Explore every way of adding `target` to `explorer.crossword`, pushing the results to `out`.
+fn try_add_word<'s>(explorer: Explorer<'s>, target: Str, out: &mut Vec<Explorer<'s>>)
 {
 	let cwd = &explorer.crossword;
 
@@ -61,7 +53,7 @@ fn try_add_word<'s>(
 			{
 				let mut branch = explorer.clone();
 				branch.crossword.unchecked_insert_word((x, y), direction, &*target);
-				step(branch, explorers, out);
+				step(branch, out);
 			}
 		}
 	}
@@ -82,17 +74,19 @@ mod try_add_word
 
 		#[test] fn first()
 		{
+			let iota = w!("iota");
+
 			let mut exp = Explorer {
 				crossword: Crossword::new(),
-				targets: VecDeque::new(),
+				targets: VecDeque::from([iota.as_slice()]),
 				optionals: VecDeque::new(),
 			};
-			let mut exps = VecDeque::new();
+			let mut out = vec![];
 
 			assert_matches!( exp.crossword.try_insert_word((0, 0), ACROSS, w!("intersectme")), Ok(..) );
-			try_add_word(exp, w!("iota"), &mut exps, 1);
+			step(exp, &mut out);
 
-			let cwd = exps.pop_front().unwrap().crossword;
+			let cwd = &out[0].crossword;
 			let words = cwd.words().collect_vec();
 			assert_eq!( words.len(), 2 );
 

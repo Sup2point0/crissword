@@ -5,8 +5,7 @@ use clap::Parser;
 use itertools::Itertools;
 
 use std::collections::{ VecDeque };
-use std::fs::{ self, File };
-use std::io::{ Write };
+use std::fs;
 use std::path::PathBuf;
 
 
@@ -66,33 +65,27 @@ fn exec(args: Cli) -> Result<(), &'static str>
 	/*
 		To work with lifetimes, we will keep ownership of the original strings inside `targets` and `optionals` under this function, `exec()`.
 	*/
-	let explorations = create(
+	create(
 		max_width, max_height,
 		borrow(&targets), borrow(&optionals),
 		num_explorers,
 	);
 
-	let mut f = File::create("crosswords.md").unwrap();
-
-	for explorer in explorations {
-		writeln!(f, "{}", explorer.crossword).unwrap();
-	}
-
 	Ok(())
 }
 
 
-fn create<'s>(
+fn create(
 	max_width: usize,
 	max_height: usize,
-	mut targets: VecDeque<Str<'s>>,
-	optionals: VecDeque<Str<'s>>,
-	explorers: usize,
-) -> Vec<Explorer<'s>>
+	mut targets: VecDeque<Str>,
+	optionals: VecDeque<Str>,
+	num_explorers: usize,
+)
 {
 	let mut cwd = Crossword::with_size(max_width, max_height);
 	init::plus(&mut cwd, &mut targets);
-	optimise::pack(cwd, targets, optionals, explorers)
+	optimise::pack(cwd, targets, optionals, num_explorers);
 }
 
 
