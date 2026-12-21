@@ -189,7 +189,10 @@ impl std::fmt::Display for Crossword
 		for row in self.as_grid() {
 			write!(f, "│ ")?;
 			for cell in row {
-				write!(f, "{} ", cell.unwrap_or('·'))?;
+				match cell {
+					Some(c) => write!(f, "{c} ")?,
+					None    => write!(f, "{GREY}· {WHITE}")?,
+				}
 			}
 			writeln!(f, "│")?;
 		}
