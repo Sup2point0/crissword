@@ -323,12 +323,10 @@ impl std::fmt::Display for Crossword
 }
 
 
-#[cfg(test)]
-use std::assert_matches;
+#[cfg(test)] use std::assert_matches;
 
 
-#[cfg(test)]
-mod words
+#[cfg(test)] mod words
 {
 	use super::*;
 
@@ -344,8 +342,7 @@ mod words
 	}
 }
 
-#[cfg(test)]
-mod try_insert_word
+#[cfg(test)] mod try_insert_word
 {
 	use super::*;
 
@@ -419,5 +416,39 @@ mod try_insert_word
 		assert_eq!( cwd.get(0, 1), Some('e') );
 		assert_eq!( cwd.get(0, 2), Some('s') );
 		assert_eq!( cwd.get(0, 3), Some('t') );
+	}
+}
+
+#[cfg(test)] mod find_intersections
+{
+	use super::*;
+
+	#[test] fn one()
+	{
+		assert_eq!( Crossword::find_intersections(w!("0123"), w!("0---")), vec![(0,0)] );
+		assert_eq!( Crossword::find_intersections(w!("0123"), w!("-1--")), vec![(1,1)] );
+		assert_eq!( Crossword::find_intersections(w!("0123"), w!("--2-")), vec![(2,2)] );
+		assert_eq!( Crossword::find_intersections(w!("0123"), w!("---3")), vec![(3,3)] );
+		
+		assert_eq!( Crossword::find_intersections(w!("0123"), w!("0")), vec![(0,0)] );
+		assert_eq!( Crossword::find_intersections(w!("0123"), w!("1")), vec![(1,0)] );
+		assert_eq!( Crossword::find_intersections(w!("0123"), w!("2")), vec![(2,0)] );
+		assert_eq!( Crossword::find_intersections(w!("0123"), w!("3")), vec![(3,0)] );
+	}
+
+	#[test] fn two()
+	{
+		assert_eq!( Crossword::find_intersections(w!("0123"), w!("0-3")), vec![(0,0), (3,2)] );
+	}
+
+	#[test] fn all()
+	{
+		assert_eq!( Crossword::find_intersections(w!("0123"), w!("0123")), vec![(0,0), (1,1), (2,2), (3,3)] );
+	}
+
+	#[test] fn abc()
+	{
+		assert_eq!( Crossword::find_intersections(w!("aaa"), w!("abcdef")), vec![(0,0), (1,0), (2,0)] );
+		assert_eq!( Crossword::find_intersections(w!("ccc"), w!("abcdef")), vec![(0,2), (1,2), (2,2)] );
 	}
 }

@@ -60,14 +60,14 @@ fn try_add_word<'s>(explorer: Explorer<'s>, target: Str, out: &mut Vec<Explorer<
 }
 
 
-#[cfg(test)]
-mod try_add_word
+#[cfg(test)] mod try_add_word
 {
 	use super::*;
 
 	use std::assert_matches;
 
 
+	/// Insert a new word when there is 1 existing across word
 	mod across
 	{
 		use super::*;
@@ -99,6 +99,54 @@ mod try_add_word
 			assert_eq!( words[1].x, 0 );
 			assert_eq!( words[1].y, 0 );
 			assert_eq!( words[1].direction, DOWN );
+		}
+	}
+
+	/// Insert a word that intersects with multiple existing words
+	mod multi
+	{
+		use super::*;
+
+		/*
+			A
+			A
+			A B C D E F
+			. . C
+			. . C
+		*/
+		#[test] fn ends()
+		{
+			let abc = w!("abcdef");
+
+			let mut exp = Explorer {
+				crossword: Crossword::new(),
+				targets: VecDeque::from([abc.as_slice()]),
+				optionals: VecDeque::new(),
+			};
+			let mut out = vec![];
+
+			assert_matches!( exp.crossword.try_insert_word((0, 0), DOWN, w!("aaa")), Ok(..) );
+			assert_matches!( exp.crossword.try_insert_word((2, 2), DOWN, w!("ccc")), Ok(..) );
+			step(exp, &mut out);
+
+			let cwd = &out[1].crossword;
+			let words = cwd.words().collect_vec();
+			assert_eq!( words.len(), 3 );
+
+			assert_eq!( words[0].answer, *w!("aaa") );
+			assert_eq!( words[0].x, 0 );
+			assert_eq!( words[0].y, 0 );
+			assert_eq!( words[0].direction, DOWN );
+
+			assert_eq!( words[1].answer, *w!("ccc") );
+			assert_eq!( words[1].x, 2 );
+			assert_eq!( words[1].y, 2 );
+			assert_eq!( words[1].direction, DOWN );
+
+			assert_eq!( words[2].answer, *w!("abcdef") );
+			assert_eq!( words[2].x, 0 );
+			assert_eq!( words[2].y, 2 );
+			assert_eq!( words[2].direction, ACROSS );
 		}
 	}
 }
