@@ -4,11 +4,9 @@ use std::collections::{ VecDeque };
 
 
 /// Initialise a crossword by inserting the first 2 words from `words` in a ‘+’ formation.
-pub fn plus(mut cwd: Crossword, words: &mut VecDeque<Word>) -> Crossword
+pub fn plus(cwd: &mut Crossword, words: &mut VecDeque<Word>)
 {
-	let Some(first) = words.pop_front() else {
-		return cwd
-	};
+	let Some(first) = words.pop_front() else { return };
 
 	cwd.try_insert_word((0, 0), ACROSS, &first).unwrap();
 
@@ -20,6 +18,4 @@ pub fn plus(mut cwd: Crossword, words: &mut VecDeque<Word>) -> Crossword
 			break;
 		}
 	}
-
-	cwd
 }

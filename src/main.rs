@@ -43,9 +43,9 @@ pub fn exec(mut args: VecDeque<String>) -> Result<(), &'static str>
 			VecDeque::new()
 		};
 	
-	let cwd = Crossword::with_size(max_width, max_height);
-	let cwd = init::plus(cwd, &mut targets);
-	let cwd = optimise::pack(cwd, &mut targets, &mut pool);
+	let mut cwd = Crossword::with_size(max_width, max_height);
+	init::plus(&mut cwd, &mut targets);
+	optimise::pack(&mut cwd, &mut targets, &mut pool);
 
 	println!("{cwd}");
 
