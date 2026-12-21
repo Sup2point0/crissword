@@ -24,5 +24,29 @@ pub fn pack(
 
 fn try_add_word(cwd: &mut Crossword, target: &Str) -> Result<(), ()>
 {
+	/* NOTE: Need clone since we are adding while iterating */
+	for word in cwd.words().cloned().collect_vec()
+	{
+		if let Some(&(i, j)) = Crossword::find_intersections(&word.answer, target).first() {
+			let x;
+			let y;
+
+			match word.direction {
+				ACROSS => {
+					x = word.x + i as isize;
+					y = word.y - j as isize;
+				}
+				DOWN => {
+					x = word.x - i as isize;
+					y = word.y + i as isize;
+				}
+			}
+
+			if cwd.try_insert_word((x, y), word.direction.flip(), target).is_ok() {
+				break
+			}
+		}
+	}
+
 	Ok(())
 }

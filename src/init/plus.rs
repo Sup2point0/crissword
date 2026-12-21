@@ -12,8 +12,8 @@ pub fn plus(cwd: &mut Crossword, words: &mut VecDeque<Str>)
 
 	for word in words {
 		if let Some(&(i, j)) = Crossword::find_intersections(&first, word).first() {
-			let x = i as isize;
-			let y = -(j as isize);
+			let x = 0 + i as isize;
+			let y = 0 - j as isize;
 			cwd.try_insert_word((x, y), DOWN, word).unwrap();
 			break;
 		}
