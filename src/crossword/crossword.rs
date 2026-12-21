@@ -71,26 +71,38 @@ impl Crossword
 	{
 		self.words.iter()
 	}
+}
 
-	pub fn contains_char(&self, c: char) -> bool
+/// Checks
+impl Crossword
+{
+	fn check_empty(&self, x: isize, y: isize) -> Result<(), String>
 	{
-		self.cells.values().contains(&c)
-	}
-
-	pub fn can_add_word(&self, w: &[char]) -> bool
-	{
-		w.iter().any(|c| self.contains_char(*c))
-	}
-
-	fn check_can_insert_char(&self, at: XY, c: char) -> Result<(), String>
-	{
-		let (x, y) = at;
-
-		if let Some(existing) = self.get(x, y) && existing != c {
-			return Err(format!("Cannot overwrite '{existing}' at ({x}, {y}) with '{c}'"))
+		if let Some(existing) = self.get(x, y) {
+			Err(format!("Expected ({x}, {y}) to be empty, but found '{existing}'"))
+		} else {
+			Ok(())
 		}
+	}
 
-		Ok(())
+	/// Check if it’s safe to insert `c` at `xy`.
+	/// 
+	/// If not, return `Err`.
+	/// 
+	/// If it is safe, return `Ok(true)` if it’s because the character we wanted to insert is already there; otherwise return `Ok(false)`.
+	fn check_can_insert_char(&self, xy: XY, c: char) -> Result<bool, String>
+	{
+		let (x, y) = xy;
+
+		if let Some(existing) = self.get(x, y) {
+			if existing != c {
+				Err(format!("Cannot overwrite '{existing}' at ({x}, {y}) with '{c}'"))
+			} else {
+				Ok(true)
+			}
+		} else {
+			Ok(false)
+		}
 	}
 
 	fn check_size(&self, x: isize, y: isize) -> Result<(), String>
@@ -133,11 +145,23 @@ impl Crossword
 		self.check_size(x, y)?;
 
 		for c in answer {
-			self.check_can_insert_char((x, y), *c)?;
+			let already_there = self.check_can_insert_char((x, y), *c)?;
 
 			match direction {
-				Direction::ACROSS => x += 1,
-				Direction::DOWN   => y += 1,
+				Direction::ACROSS => {
+					if !already_there {
+						self.check_empty(x, y - 1)?;
+						self.check_empty(x, y + 1)?;
+					}
+					x += 1;
+				}
+				Direction::DOWN => {
+					if !already_there {
+						self.check_empty(x - 1, y)?;
+						self.check_empty(x + 1, y)?;
+					}
+					y += 1;
+				}
 			}
 		}
 		
