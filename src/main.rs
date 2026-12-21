@@ -9,14 +9,28 @@ use std::fs;
 
 pub fn main()
 {
-	let mut args: VecDeque<String> = env::args().skip(1).collect();
+	let args: VecDeque<String> = env::args().skip(1).collect();
 
-	if args.len() < 2 {
-		
+	match exec(args) {
+		Ok(..) => {},
+		Err(e) => println!("{e}"),
 	}
+}
+
+pub fn exec(mut args: VecDeque<String>) -> Result<(), &'static str>
+{
+	let max_width = args.pop_front()
+		.ok_or("Please provide a max width for the crossword!")?
+		.parse::<usize>()
+		.map_err(|_| "Please provide a valid max width!\n\nUsage: crissword <width> <height> <target-words> <optional-words?>")?;
+
+	let max_height = args.pop_front()
+		.ok_or("Please provide a max height for the crossword!")?
+		.parse::<usize>()
+		.map_err(|_| "Please provide a valid max height!\n\nUsage: crissword <width> <height> <target-words> <optional-words?>")?;
 
 	let path_targets = args.pop_front()
-		.expect("Please provide a file containing the words for the crossword");
+		.expect("Please provide a file containing the words for the crossword!");
 
 	let targets_raw = fs::read_to_string(path_targets).unwrap();
 	let mut targets = prepare_words(targets_raw);
@@ -29,10 +43,13 @@ pub fn main()
 			VecDeque::new()
 		};
 	
-	let cwd = init::plus(&mut targets);
+	let cwd = Crossword::with_size(max_width, max_height);
+	let cwd = init::plus(cwd, &mut targets);
 	let cwd = optimise::pack(cwd, &mut targets, &mut pool);
 
 	println!("{cwd}");
+
+	Ok(())
 }
 
 fn prepare_words(raw: String) -> VecDeque<Vec<char>>
@@ -40,5 +57,6 @@ fn prepare_words(raw: String) -> VecDeque<Vec<char>>
 	raw.lines()
 		.map(|s| s.chars().collect_vec())
 		.sorted_unstable_by_key(|s| s.len())
+		.rev()
 		.collect()
 }

@@ -15,6 +15,9 @@ pub struct Crossword
 	cells: HashMap<XY, char>,
 	words: Vec<(XY, Word)>,
 
+	max_width: usize,
+	max_height: usize,
+
 	x_min: isize,
 	x_max: isize,
 	y_min: isize,
@@ -24,8 +27,23 @@ pub struct Crossword
 /// Constructors
 impl Crossword
 {
-	pub fn new() -> Self {
-		Default::default()
+	pub fn new() -> Self
+	{
+		Self {
+			max_width: usize::MAX,
+			max_height: usize::MAX,
+			..Default::default()
+		}
+	}
+
+	/// Construct an empty crossword grid that will restrict its size to `max-width` × `max-height`.
+	pub fn with_size(max_width: usize, max_height: usize) -> Self
+	{
+		Self {
+			max_width,
+			max_height,
+			..Default::default()
+		}
 	}
 }
 
@@ -65,11 +83,29 @@ impl Crossword
 
 	fn check_can_insert_char(&self, at: XY, c: char) -> Result<(), String>
 	{
-		if let Some(existing) = self.get(at.0, at.1) && existing != c {
-			Err(format!("Cannot overwrite '{existing}' at {at:?} with '{c}'"))
-		} else {
-			Ok(())
+		let (x, y) = at;
+
+		if let Some(existing) = self.get(x, y) && existing != c {
+			return Err(format!("Cannot overwrite '{existing}' at ({x}, {y}) with '{c}'"))
 		}
+
+		let width_new = 1 + x.abs_diff(self.x_min).max(x.abs_diff(self.x_max));
+		let height_new = 1 + y.abs_diff(self.y_min).max(y.abs_diff(self.y_max));
+
+		if width_new > self.max_width {
+			return Err(format!(
+				"Cannot insert '{c}' at ({x}, {y}); would increase width {} -> {width_new} which exceeds maximum allowed width of {}",
+				self.width(), self.max_width
+			))
+		}
+		if height_new > self.max_height {
+			return Err(format!(
+				"Cannot insert '{c}' at ({x}, {y}); would increase height {} -> {height_new} which exceeds maximum allowed height of {}",
+				self.height(), self.max_height
+			))
+		}
+
+		Ok(())
 	}
 }
 
