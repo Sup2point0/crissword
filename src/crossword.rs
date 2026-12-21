@@ -158,3 +158,91 @@ impl std::fmt::Display for Crossword
 		Ok(())
 	}
 }
+
+
+#[cfg(test)]
+macro_rules! w {
+	($s:literal) => { &$s.chars().collect_vec() };
+}
+
+
+#[cfg(test)]
+mod try_insert_word
+{
+	use super::*;
+
+	use std::assert_matches;
+
+
+	#[test] fn across()
+	{
+		let mut cwd = Crossword::new();
+		assert_matches!( cwd.try_insert_word((0, 0), ACROSS, w!("test")), Ok(..) );
+		assert_eq!( cwd.get(0, 0), Some('t') );
+		assert_eq!( cwd.get(1, 0), Some('e') );
+		assert_eq!( cwd.get(2, 0), Some('s') );
+		assert_eq!( cwd.get(3, 0), Some('t') );
+	}
+
+	#[test] fn down()
+	{
+		let mut cwd = Crossword::new();
+		assert_matches!( cwd.try_insert_word((0, 0), DOWN, w!("test")), Ok(..) );
+		assert_eq!( cwd.get(0, 0), Some('t') );
+		assert_eq!( cwd.get(0, 1), Some('e') );
+		assert_eq!( cwd.get(0, 2), Some('s') );
+		assert_eq!( cwd.get(0, 3), Some('t') );
+	}
+
+	#[test] fn intersect()
+	{
+		let mut cwd = Crossword::new();
+		assert_matches!( cwd.try_insert_word((0, 0), ACROSS, w!("test")), Ok(..) );
+		assert_matches!( cwd.try_insert_word((0, 0), DOWN, w!("test")), Ok(..) );
+
+		assert_eq!( cwd.get(0, 0), Some('t') );
+		assert_eq!( cwd.get(1, 0), Some('e') );
+		assert_eq!( cwd.get(2, 0), Some('s') );
+		assert_eq!( cwd.get(3, 0), Some('t') );
+
+		assert_eq!( cwd.get(0, 0), Some('t') );
+		assert_eq!( cwd.get(0, 1), Some('e') );
+		assert_eq!( cwd.get(0, 2), Some('s') );
+		assert_eq!( cwd.get(0, 3), Some('t') );
+	}
+
+	/*
+		T E S T
+		E     E
+		S     S
+		T E S T
+	*/
+	#[test] fn square()
+	{
+		let mut cwd = Crossword::new();
+		assert_matches!( cwd.try_insert_word((0, 0), ACROSS, w!("test")), Ok(..) );
+		assert_matches!( cwd.try_insert_word((3, 0), DOWN,   w!("test")), Ok(..) );
+		assert_matches!( cwd.try_insert_word((0, 3), ACROSS, w!("test")), Ok(..) );
+		assert_matches!( cwd.try_insert_word((0, 0), DOWN,   w!("test")), Ok(..) );
+
+		assert_eq!( cwd.get(0, 0), Some('t') );
+		assert_eq!( cwd.get(1, 0), Some('e') );
+		assert_eq!( cwd.get(2, 0), Some('s') );
+		assert_eq!( cwd.get(3, 0), Some('t') );
+
+		assert_eq!( cwd.get(3, 0), Some('t') );
+		assert_eq!( cwd.get(3, 1), Some('e') );
+		assert_eq!( cwd.get(3, 2), Some('s') );
+		assert_eq!( cwd.get(3, 3), Some('t') );
+
+		assert_eq!( cwd.get(0, 3), Some('t') );
+		assert_eq!( cwd.get(1, 3), Some('e') );
+		assert_eq!( cwd.get(2, 3), Some('s') );
+		assert_eq!( cwd.get(3, 3), Some('t') );
+		
+		assert_eq!( cwd.get(0, 0), Some('t') );
+		assert_eq!( cwd.get(0, 1), Some('e') );
+		assert_eq!( cwd.get(0, 2), Some('s') );
+		assert_eq!( cwd.get(0, 3), Some('t') );
+	}
+}
