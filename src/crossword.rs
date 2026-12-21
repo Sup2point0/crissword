@@ -1,9 +1,12 @@
+use crate::aliases::*;
+
 use itertools::Itertools;
 
 use std::collections::{ HashMap };
 
 
-type XY = (isize, isize);
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
+pub enum Direction { ACROSS, DOWN }
 
 
 #[derive(Clone, Default, Debug)]
@@ -20,6 +23,7 @@ pub struct Crossword
 	y_max: isize,
 }
 
+/// Constructors
 impl Crossword
 {
 	pub fn new() -> Self {
@@ -27,6 +31,7 @@ impl Crossword
 	}
 }
 
+/// Accessors
 impl Crossword
 {
 	pub fn width(&self) -> usize {
@@ -38,18 +43,33 @@ impl Crossword
 	}
 }
 
+/// Querying
 impl Crossword
 {
-	pub fn get(&self, at: XY) -> Option<char>
+	pub fn get(&self, x: isize, y: isize) -> Option<char>
 	{
-		self.cells.get(&at).copied()
+		self.cells.get(&(x, y)).copied()
 	}
 
-	pub fn try_insert(&mut self, at: XY, c: char) -> Result<(), ()>
+	pub fn contains_char(&self, c: char) -> bool
 	{
-		if let Some(existing) = self.get(at) {
+		self.cells.values().contains(&c)
+	}
+
+	pub fn can_add_word(&self, w: &[char]) -> bool
+	{
+		w.iter().any(|c| self.contains_char(*c))
+	}
+}
+
+/// Mutating
+impl Crossword
+{
+	pub fn try_insert_char(&mut self, at: XY, c: char) -> Result<(), String>
+	{
+		if let Some(existing) = self.get(at.0, at.1) {
 			if existing != c {
-				return Err(())
+				return Err(format!("Tried to overwrite {existing} at {at:?} with {c}"))
 			} else {
 				return Ok(())
 			}
@@ -65,21 +85,71 @@ impl Crossword
 		Ok(())
 	}
 
-	pub fn contains_char(&self, c: char) -> bool
+	pub fn try_insert_word(&mut self, at: XY, direction: Direction, word: &[char]) -> Result<(), String>
 	{
-		self.cells.values().contains(&c)
-	}
+		let (mut x, mut y) = at;
 
-	pub fn can_add_word(&self, w: &[char]) -> bool
-	{
-		w.iter().any(|c| self.contains_char(*c))
+		for c in word {
+			self.try_insert_char((x, y), *c)?;
+
+			match direction {
+				Direction::ACROSS => x += 1,
+				Direction::DOWN   => y += 1,
+			}
+		}
+
+		Ok(())
 	}
 }
 
+/// Evaluating
 impl Crossword
 {
 	pub fn cost(&self) -> f32
 	{
 		todo!()
+	}
+}
+
+/// Conversions
+impl Crossword
+{
+	/// Get a view over the crossword as a 2D vector.
+	pub fn as_grid(&self) -> Vec<Vec<Option<char>>>
+	{
+		let mut out = vec![];
+
+		for y in self.y_min..=self.y_max {
+			let mut row = vec![];
+
+			for x in self.x_min..=self.x_max {
+				row.push(self.get(x, y));
+			}
+
+			out.push(row);
+		}
+
+		out
+	}
+}
+
+
+impl std::fmt::Display for Crossword
+{
+	fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result
+	{
+		let grid = self.as_grid();
+
+		for (i, row) in grid.iter().enumerate() {
+			if i > 0 {
+				writeln!(f)?;
+			}
+
+			for cell in row {
+				write!(f, "{}", cell.unwrap_or('_'))?;
+			}
+		}
+
+		Ok(())
 	}
 }
