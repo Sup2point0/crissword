@@ -1,7 +1,7 @@
 #![allow(unused)]
 
 mod crossword;
-pub use crossword::{ Crossword, Direction::ACROSS, Direction::DOWN };
+pub use crossword::{ Crossword, Word, Direction, ACROSS, DOWN };
 
 pub mod init;
 pub mod optimise;

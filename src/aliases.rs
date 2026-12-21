@@ -3,4 +3,4 @@
 
 pub type XY = (isize, isize);
 
-pub type Word = Vec<char>;
+pub type Str = Vec<char>;

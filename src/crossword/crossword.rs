@@ -5,15 +5,11 @@ use itertools::Itertools;
 use std::collections::{ HashMap };
 
 
-#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
-pub enum Direction { ACROSS, DOWN }
-
-
 #[derive(Clone, Default, Debug)]
 pub struct Crossword
 {
 	cells: HashMap<XY, char>,
-	words: Vec<(XY, Word)>,
+	words: Vec<Word>,
 
 	max_width: usize,
 	max_height: usize,
@@ -71,6 +67,11 @@ impl Crossword
 		self.cells.get(&(x, y)).copied()
 	}
 
+	pub fn words(&self) -> impl Iterator<Item = &Word>
+	{
+		self.words.iter()
+	}
+
 	pub fn contains_char(&self, c: char) -> bool
 	{
 		self.cells.values().contains(&c)
@@ -121,17 +122,17 @@ impl Crossword
 	pub fn try_insert_word(&mut self,
 		at: XY,
 		direction: Direction,
-		word: &[char],
+		answer: &[char],
 	) -> Result<(), String>
 	{
-		debug_assert!(word.len() > 0);
+		debug_assert!(answer.len() > 0);
 
 		// 1st pass to verify word fits
 		let (mut x, mut y) = at;
 
 		self.check_size(x, y)?;
 
-		for c in word {
+		for c in answer {
 			self.check_can_insert_char((x, y), *c)?;
 
 			match direction {
@@ -145,7 +146,7 @@ impl Crossword
 		// 2nd pass to insert
 		let (mut x, mut y) = at;
 
-		for c in word {
+		for c in answer {
 			self.try_insert_char((x, y), *c).expect("checked earlier");
 
 			match direction {
@@ -154,7 +155,10 @@ impl Crossword
 			}
 		}
 
-		self.words.push(((x, y), word.to_owned()));
+		self.words.push(Word {
+			answer: answer.to_vec(),
+			x, y, direction,
+		});
 
 		Ok(())
 	}

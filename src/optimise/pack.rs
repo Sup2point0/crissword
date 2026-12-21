@@ -7,8 +7,8 @@ use std::collections::{ VecDeque };
 
 pub fn pack(
 	mut cwd: &mut Crossword,
-	target_words: &mut VecDeque<Word>,
-	word_pool: &mut VecDeque<Word>,
+	target_words: &mut VecDeque<Str>,
+	word_pool: &mut VecDeque<Str>,
 )
 {
 	while let Some(target_word) = target_words.pop_front() {
@@ -22,7 +22,7 @@ pub fn pack(
 }
 
 
-fn try_add_word(cwd: &mut Crossword, target: &Word) -> Result<(), ()>
+fn try_add_word(cwd: &mut Crossword, target: &Str) -> Result<(), ()>
 {
 	Ok(())
 }
