@@ -401,7 +401,7 @@ impl std::fmt::Display for Crossword
 }
 
 
-#[cfg(test)] use std::assert_matches;
+#[cfg(test)] use assertables::{ assert_ok };
 
 
 #[cfg(test)] mod words
@@ -411,7 +411,7 @@ impl std::fmt::Display for Crossword
 	#[test] fn one()
 	{
 		let mut cwd = Crossword::new();
-		assert_matches!( cwd.try_insert_word((0, 0), ACROSS, w!("test")), Ok(..) );
+		assert_ok!( cwd.try_insert_word((0, 0), ACROSS, w!("test")) );
 		assert!( !cwd.words.is_empty() );
 		assert_eq!( cwd.words[0].answer, *w!("test") );
 		assert_eq!( cwd.words[0].x, 0 );
@@ -427,7 +427,7 @@ impl std::fmt::Display for Crossword
 	#[test] fn across()
 	{
 		let mut cwd = Crossword::new();
-		assert_matches!( cwd.try_insert_word((0, 0), ACROSS, w!("test")), Ok(..) );
+		assert_ok!( cwd.try_insert_word((0, 0), ACROSS, w!("test")) );
 		assert_eq!( cwd.get(0, 0), Some('t') );
 		assert_eq!( cwd.get(1, 0), Some('e') );
 		assert_eq!( cwd.get(2, 0), Some('s') );
@@ -437,7 +437,7 @@ impl std::fmt::Display for Crossword
 	#[test] fn down()
 	{
 		let mut cwd = Crossword::new();
-		assert_matches!( cwd.try_insert_word((0, 0), DOWN, w!("test")), Ok(..) );
+		assert_ok!( cwd.try_insert_word((0, 0), DOWN, w!("test")) );
 		assert_eq!( cwd.get(0, 0), Some('t') );
 		assert_eq!( cwd.get(0, 1), Some('e') );
 		assert_eq!( cwd.get(0, 2), Some('s') );
@@ -447,8 +447,8 @@ impl std::fmt::Display for Crossword
 	#[test] fn intersect()
 	{
 		let mut cwd = Crossword::new();
-		assert_matches!( cwd.try_insert_word((0, 0), ACROSS, w!("test")), Ok(..) );
-		assert_matches!( cwd.try_insert_word((0, 0), DOWN, w!("test")), Ok(..) );
+		assert_ok!( cwd.try_insert_word((0, 0), ACROSS, w!("test")) );
+		assert_ok!( cwd.try_insert_word((0, 0), DOWN, w!("test")) );
 
 		assert_eq!( cwd.get(0, 0), Some('t') );
 		assert_eq!( cwd.get(1, 0), Some('e') );
@@ -470,10 +470,10 @@ impl std::fmt::Display for Crossword
 	#[test] fn square()
 	{
 		let mut cwd = Crossword::new();
-		assert_matches!( cwd.try_insert_word((0, 0), ACROSS, w!("test")), Ok(..) );
-		assert_matches!( cwd.try_insert_word((3, 0), DOWN,   w!("test")), Ok(..) );
-		assert_matches!( cwd.try_insert_word((0, 3), ACROSS, w!("test")), Ok(..) );
-		assert_matches!( cwd.try_insert_word((0, 0), DOWN,   w!("test")), Ok(..) );
+		assert_ok!( cwd.try_insert_word((0, 0), ACROSS, w!("test")) );
+		assert_ok!( cwd.try_insert_word((3, 0), DOWN,   w!("test")) );
+		assert_ok!( cwd.try_insert_word((0, 3), ACROSS, w!("test")) );
+		assert_ok!( cwd.try_insert_word((0, 0), DOWN,   w!("test")) );
 
 		assert_eq!( cwd.get(0, 0), Some('t') );
 		assert_eq!( cwd.get(1, 0), Some('e') );
@@ -528,5 +528,20 @@ impl std::fmt::Display for Crossword
 	{
 		assert_eq!( Crossword::find_intersections(w!("aaa"), w!("abcdef")), vec![(0,0), (1,0), (2,0)] );
 		assert_eq!( Crossword::find_intersections(w!("ccc"), w!("abcdef")), vec![(0,2), (1,2), (2,2)] );
+	}
+}
+
+#[cfg(test)] mod loops
+{
+	use super::*;
+
+	#[test] fn one()
+	{
+		let mut cwd = Crossword::new();
+		assert_ok!( cwd.try_insert_word((0, 0), ACROSS, w!("top")) );
+		assert_ok!( cwd.try_insert_word((0, 0), DOWN,   w!("top")) );
+		assert_ok!( cwd.try_insert_word((0, 2), ACROSS, w!("pot")) );
+		assert_ok!( cwd.try_insert_word((2, 0), DOWN,   w!("pot")) );
+		assert_eq!( cwd.count_loops(), 1 );
 	}
 }
