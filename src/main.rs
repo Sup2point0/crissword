@@ -61,8 +61,9 @@ fn exec(args: Cli) -> Result<(), &'static str>
 	}
 
 	let strategy = CrosswordStrategy {
-		init_strategy: InitStrategy::Plus,
-		pick_strategy: PickStrategy::Longest,
+		init_strategy: InitStrategy::PLUS,
+		pick_strategy: PickStrategy::LONGEST,
+		score_strategy: ScoreStrategy::HYBRID,
 	};
 
 	/*
@@ -75,7 +76,6 @@ fn exec(args: Cli) -> Result<(), &'static str>
 
 	Ok(())
 }
-
 
 fn prepare_words(raw: String) -> VecDeque<Vec<char>>
 {

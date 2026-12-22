@@ -8,12 +8,12 @@ pub struct CrosswordStrategy
 {
 	pub init_strategy: InitStrategy,
 	pub pick_strategy: PickStrategy,
+	pub score_strategy: ScoreStrategy,
 }
 
 impl CrosswordStrategy
 {
-	pub fn create<'s>(
-		&self,
+	pub fn create<'s>(self,
 		max_width: usize,
 		max_height: usize,
 		mut targets: VecDeque<Str<'s>>,
@@ -24,6 +24,6 @@ impl CrosswordStrategy
 
 		self.init_strategy.initialise_crossword(&mut cwd, &mut targets);
 		
-		optimise::pack(cwd, targets, optionals, self.pick_strategy)
+		optimise::pack(cwd, targets, optionals, self)
 	}
 }

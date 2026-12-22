@@ -19,6 +19,9 @@ pub use pick::{ PickStrategy };
 pub mod optimise;
 pub use optimise::{ Explorer, WordPriority };
 
+pub mod score;
+pub use score::{ ScoreStrategy };
+
 
 mod aliases;
 pub use aliases::{ XY, Str };

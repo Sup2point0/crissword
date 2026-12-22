@@ -3,9 +3,6 @@
 mod explorer;
 pub use explorer::{ Explorer, WordPriority };
 
-mod evaluate;
-pub(self) use evaluate::{ Evaluate };
-
 mod pack;
 pub use pack::{ pack };
 

@@ -22,7 +22,7 @@ pub struct Explorer<'s>
 	pub failed: HashSet<Str<'s>>,
 
 	/// What strategy are we using for picking the next word to insert?
-	pub pick_strategy: PickStrategy,
+	pub strategies: CrosswordStrategy,
 
 	/// How many target words did we originally need to include?
 	pub num_targets: usize,
