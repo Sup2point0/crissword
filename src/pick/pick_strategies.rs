@@ -7,6 +7,7 @@ pub enum PickStrategy
 {
 	Longest,
 	Intersect,
+	// Temperature,
 }
 
 impl std::str::FromStr for PickStrategy
