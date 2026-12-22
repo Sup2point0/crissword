@@ -1,7 +1,7 @@
 //! This module implements _pickers_: strategies for picking the next word to try adding to a crossword.
 
-mod pick_strategies;
-pub use pick_strategies::*;
+mod pick_strategy;
+pub use pick_strategy::*;
 
 mod longest;
 use longest::{ longest };

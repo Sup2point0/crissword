@@ -36,7 +36,6 @@ pub fn pack<'s>(
 	targets: VecDeque<Str<'s>>,
 	optionals: VecDeque<Str<'s>>,
 	pick_strategy: PickStrategy,
-	_num_explorers: usize,  // TODO
 ) -> Vec<Explorer<'s>>
 {
 	let mut out = vec![];
@@ -61,7 +60,7 @@ fn step<'s>(mut explorer: Explorer<'s>, out: &mut Vec<Explorer<'s>>)
 	/* If we fail enough times, it’s probably an indication that it’s safe to stop since we can’t improve anymore */
 	for _ in 0..MAX_FAILURES
 	{
-		if let Some((target, priority)) = strategy.pick_best_word(&mut explorer)
+		if let Some((target, priority)) = strategy.pick_next_word(&mut explorer)
 		{
 			match try_add_word(&explorer, target, out)
 			{
@@ -82,6 +81,7 @@ fn step<'s>(mut explorer: Explorer<'s>, out: &mut Vec<Explorer<'s>>)
 
 	/* Explorer has finished, this is the crossword it ended up with! */
 	let score = explorer.crossword.score();
+	
 	unsafe {
 		if score > HIGH_SCORE {
 			HIGH_SCORE = score;
@@ -89,6 +89,7 @@ fn step<'s>(mut explorer: Explorer<'s>, out: &mut Vec<Explorer<'s>>)
 			println!("{score}");
 		}
 	}
+
 	out.push(explorer);
 }
 
