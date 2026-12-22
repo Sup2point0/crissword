@@ -348,6 +348,31 @@ impl Crossword
 
 		occupied as f32 / total as f32
 	}
+
+	/// Count the number of closed loops in the crossword.
+	pub fn count_loops(&self) -> usize
+	{
+		/*
+			Identifying loops is trivial for a human since we have eyes, but nontrivial for code which can’t ‘see’ everything at once.
+			
+			We’ll need to exhaustively scan much of the grid and perform a lot of lookaround, which can easily get expensive.
+
+			Where we can, we’ll try to avoid unnecessarily repeating work. There’s probably still a lot of room for optimisation here!
+		*/
+
+		let mut observed = 0;
+
+		for x in self.x_min..=self.x_max {
+		for y in self.y_min..=self.y_max
+		{
+			if let Some(..) = self.get(x, y) { continue }
+
+			observed += 1;
+		}
+		}
+
+		observed
+	}
 }
 
 /// Conversions

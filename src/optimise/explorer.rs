@@ -3,7 +3,7 @@ use crate::*;
 use std::collections::{ VecDeque, HashSet };
 
 
-/// One thread of exploration for creating a crossword.
+/// One branch of exploration for creating a crossword.
 #[derive(Clone, Debug)]
 pub struct Explorer<'s>
 {
