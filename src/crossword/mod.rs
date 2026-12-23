@@ -1,4 +1,5 @@
 mod crossword;
+mod crossword_stats;
 pub use crossword::{ Crossword };
 
 mod word;
