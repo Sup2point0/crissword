@@ -34,23 +34,23 @@ impl Crossword
 		let area = (diameter * diameter) as f32;
 
 		for x in (self.x_min + radius as isize)..=(self.x_max - radius as isize) {
-			for y in (self.y_min + radius as isize)..=(self.y_max - radius as isize) {
-				let mut occupied = 0;
+		for y in (self.y_min + radius as isize)..=(self.y_max - radius as isize) {
+			let mut occupied = 0;
 
-				for dx in -radius..=radius {
-					for dy in -radius..=radius {
-						if let Some(..) = self.get(x + dx, y + dy) {
-							occupied += 1;
-						}
-					}
-				}
-
-				let score = occupied as f32 / area;
-
-				if score > highest {
-					highest = score;
+			for dx in -radius..=radius {
+			for dy in -radius..=radius {
+				if let Some(..) = self.get(x + dx, y + dy) {
+					occupied += 1;
 				}
 			}
+			}
+
+			let score = occupied as f32 / area;
+
+			if score > highest {
+				highest = score;
+			}
+		}
 		}
 
 		highest
@@ -82,19 +82,36 @@ impl Crossword
 	pub fn count_loops(&self) -> usize
 	{
 		/*
-			Identifying loops is trivial for a human since we have eyes, but nontrivial for code which can’t ‘see’ everything at once.
-			
-			We’ll need to exhaustively scan much of the grid and perform a lot of lookaround, which can easily get expensive.
+			Identifying loops is trivial for a human since we have eyes, but nontrivial for code which can’t ‘see’ everything at once. We’ll need to exhaustively scan much of the grid and perform a lot of lookaround, which can easily get expensive.
 
 			Where we can, we’ll try to avoid unnecessarily repeating work. There’s probably still a lot of room for optimisation here!
 		*/
 
 		let mut observed = 0;
 
-		for x in self.x_min..=self.x_max {
-		for y in self.y_min..=self.y_max
+		/* NOTE: Cells on the outsides don’t need to be checked, since they can’t be in a loop! */
+		for x in (self.x_min + 1)..self.x_max {
+		for y in (self.y_min + 1)..self.y_max
 		{
 			if let Some(..) = self.get(x, y) { continue }
+
+			/* First, check if we can reach the edge in any direction. If we can, this cell is ‘exposed’ to the outside so can’t be inside a loop. */
+			// right
+			for xx in (x + 1)..self.x_max {
+				if let None = self.get(xx, y) { break }
+			}
+			// left
+			for xx in self.x_min..x {
+				if let None = self.get(xx, y) { break }
+			}
+			// down
+			for yy in (x + 1)..self.y_max {
+				if let None = self.get(x, yy) { break }
+			}
+			// up
+			for yy in self.y_min..y {
+				if let None = self.get(x, yy) { break }
+			}
 
 			observed += 1;
 		}
