@@ -26,6 +26,7 @@ pub struct Explorer<'s>
 
 	/// A much larger pool of words from which to choose the most suitable.
 	pub optionals: Vec<Str<'s>>,
+	// TODO migrate to used set (since we anticipate `optionals` being huge)
 
 	/// Words that we failed to fit into the crossword, to retry at some point.
 	/// 
@@ -36,6 +37,8 @@ pub struct Explorer<'s>
 
 	/// What strategy are we using for picking the next word to insert?
 	pub strategies: ExploreStrategy,
+
+	pub stats: &'s ExplorerStats,
 }
 
 
@@ -56,6 +59,7 @@ impl<'s> Explorer<'s>
 		targets: Vec<Str<'s>>,
 		optionals: Vec<Str<'s>>,
 		strategies: ExploreStrategy,
+		stats: &'s ExplorerStats,
 	) -> Vec<Self>
 	{
 		let mut out = vec![];
@@ -65,6 +69,7 @@ impl<'s> Explorer<'s>
 			targets, optionals,
 			failed: vec![],
 			strategies,
+			stats,
 		};
 
 		explorer.strategies.init.initialise_crossword(

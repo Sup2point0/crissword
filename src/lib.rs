@@ -9,7 +9,7 @@ pub use crossword::{ Crossword, Word, Direction, ACROSS, DOWN };
 
 /// # Crossword creation
 pub mod explore;
-pub use explore::{ Explorer, ExploreStrategy, WordPriority };
+pub use explore::{ Explorer, ExploreStrategy, WordPriority, ExplorerStats };
 
 
 /// # Initialisation strategies
