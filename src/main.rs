@@ -6,8 +6,12 @@ use clap::Parser;
 use itertools::Itertools;
 use rayon::prelude::*;
 
+use std::sync::{ Arc };
+use std::sync::atomic::{ AtomicBool, Ordering };
 use std::fs;
-use std::path::PathBuf;
+use std::path::{ PathBuf };
+use std::thread;
+use std::time::{ Duration };
 
 
 #[derive(clap::Parser)]
@@ -87,7 +91,18 @@ fn exec() -> Result<(), &'static str>
 		)
 	).collect();
 
-	let stats = ExplorerStats::new();
+	let stats = Arc::new(ExplorerStats::new());
+	let done = Arc::new(AtomicBool::new(false));
+
+	let stats2 = Arc::clone(&stats);
+	let done2 = Arc::clone(&done);
+
+	let monitor = thread::spawn(move || {
+		while !done2.load(Ordering::Relaxed) {
+			println!("{PREV}{CLEAR}{stats2}");
+			thread::sleep(Duration::from_millis(1000));
+		}
+	});
 
 	let _branches: Vec<Vec<Explorer>> =
 		sizes
@@ -110,7 +125,11 @@ fn exec() -> Result<(), &'static str>
 		.collect()
 	;
 
-	println!("{stats:?}");
+	done.store(true, Ordering::Relaxed);
+
+	monitor.join().unwrap();
+
+	println!("{stats}");
 
 	Ok(())
 }

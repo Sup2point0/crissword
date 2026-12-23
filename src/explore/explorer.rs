@@ -2,6 +2,8 @@ use crate::*;
 
 use itertools::Itertools;
 
+use std::sync::atomic::{ Ordering };
+
 
 /// Which word pool a word came from.
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
@@ -40,9 +42,6 @@ pub struct Explorer<'s>
 
 	pub stats: &'s ExplorerStats,
 }
-
-
-static mut HIGH_SCORE: f32 = 0.0;
 
 
 impl<'s> Explorer<'s>
@@ -98,14 +97,11 @@ impl<'s> Explorer<'s>
 		}
 
 		/* Explorer has finished, this is the crossword it ended up with! */
-		let score = self.strategies.score.evaluate(&self.crossword);
+		let score = self.strategies.score.evaluate(&self.crossword).round() as u32;
+		let old_high = self.stats.high_score.fetch_max(score, Ordering::Relaxed);
 		
-		unsafe {
-			if score > HIGH_SCORE {
-				HIGH_SCORE = score;
-				println!("{}", self.crossword);
-				println!("{score}");
-			}
+		if score > old_high {
+			println!("{}\nSize: {}×{}{GREY} · {WHITE}Scored: {score}\n", self.crossword, self.crossword.width(), self.crossword.height());
 		}
 
 		out.push(self);
@@ -156,6 +152,8 @@ impl<'s> Explorer<'s>
 							}
 						}
 					}
+
+					self.stats.branches.fetch_add(1, Ordering::Relaxed);
 
 					let mut branch = self.clone();
 					branch.crossword.unchecked_insert_word((x, y), direction, target);

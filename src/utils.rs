@@ -8,6 +8,9 @@ pub type Str<'r> = &'r [char];
 pub const WHITE: &str = "\x1b[0m";
 pub const GREY:  &str = "\x1b[90m";
 
+pub const PREV:  &str = "\x1b[F";
+pub const CLEAR: &str = "\r\x1b[2K\r";
+
 
 #[cfg(test)]
 macro_rules! w {
