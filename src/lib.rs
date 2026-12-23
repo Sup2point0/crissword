@@ -1,3 +1,6 @@
+#![allow(unused_doc_comments)]
+
+
 /// # Shared global utilities
 mod utils;
 pub use utils::*;

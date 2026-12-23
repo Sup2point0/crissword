@@ -1,7 +1,9 @@
 use crate::*;
 
+use std::collections::{ HashSet, HashMap };
 
-/// Scoring
+
+/// Metrics
 impl Crossword
 {
 	pub fn aspect_ratio(&self) -> f32
@@ -77,7 +79,11 @@ impl Crossword
 
 		occupied as f32 / total as f32
 	}
+}
 
+/// Loops
+impl Crossword
+{
 	/// Count the number of closed loops in the crossword.
 	pub fn count_loops(&self) -> usize
 	{
@@ -89,35 +95,65 @@ impl Crossword
 
 		let mut observed = 0;
 
-		/* NOTE: Cells on the outsides don’t need to be checked, since they can’t be in a loop! */
-		for x in (self.x_min + 1)..self.x_max {
-		for y in (self.y_min + 1)..self.y_max
+		/// Which cells we have visited, and whether we can escape the crossword from them.
+		let mut memo = HashMap::<XY, bool>::new();
+
+		for x in self.x_min..=self.x_max {
+		for y in self.y_min..=self.y_max
 		{
+			/* We’re only checking empty cells */
 			if let Some(..) = self.get(x, y) { continue }
 
-			/* First, check if we can reach the edge in any direction. If we can, this cell is ‘exposed’ to the outside so can’t be inside a loop. */
-			// right
-			for xx in (x + 1)..self.x_max {
-				if let None = self.get(xx, y) { break }
-			}
-			// left
-			for xx in self.x_min..x {
-				if let None = self.get(xx, y) { break }
-			}
-			// down
-			for yy in (x + 1)..self.y_max {
-				if let None = self.get(x, yy) { break }
-			}
-			// up
-			for yy in self.y_min..y {
-				if let None = self.get(x, yy) { break }
-			}
+			/// Which cells we have visited in this singular walk.
+			let mut visited = HashSet::<XY>::new();
 
-			observed += 1;
+			/* If we can’t escape the crossword from a cell, then it must be inside a closed loop! */
+			if !self.can_escape(x, y, &mut visited, &mut memo) {
+				observed += 1;
+			}
 		}
 		}
 
 		observed
+	}
+
+	/// Can we escape the crossword from `(x, y)`?
+	fn can_escape(&self, x: isize, y: isize, visited: &mut HashSet<XY>, memo: &mut HashMap<XY, bool>) -> bool
+	{
+		/* This prevents us from infinitely retracting ourselves. */
+		if visited.contains(&(x, y)) {
+			return false
+		}
+		visited.insert((x, y));
+
+		/* Caching keeps the walk bounded at O(width × height). */
+		if let Some(&can_escape) = memo.get(&(x, y)) {
+			return can_escape
+		}
+
+		/* If we hit a wall, this direction can’t escape the crossword. */
+		if let Some(..) = self.get(x, y) {
+			memo.insert((x, y), false);
+			return false
+		}
+		
+		/* If we hit a cell on the border of the crossword, we have definitely escaped. */
+		if x == self.x_min || x == self.x_max
+		|| y == self.y_min || y == self.y_max
+		{
+			memo.insert((x, y), true);
+			return true
+		}
+
+		let can_escape =
+				self.can_escape(x - 1, y, visited, memo)
+			|| self.can_escape(x + 1, y, visited, memo)
+			|| self.can_escape(x, y - 1, visited, memo)
+			|| self.can_escape(x, y + 1, visited, memo);
+
+		memo.insert((x, y), can_escape);
+
+		can_escape
 	}
 }
 
@@ -125,7 +161,7 @@ impl Crossword
 #[cfg(test)] use assertables::{ assert_ok };
 
 
-#[cfg(test)] mod loops
+#[cfg(test)] mod count_loops
 {
 	use super::*;
 
@@ -137,5 +173,79 @@ impl Crossword
 		assert_ok!( cwd.try_insert_word((0, 2), ACROSS, w!("pot")) );
 		assert_ok!( cwd.try_insert_word((2, 0), DOWN,   w!("pot")) );
 		assert_eq!( cwd.count_loops(), 1 );
+	}
+}
+
+#[cfg(test)] mod can_escape
+{
+	use super::*;
+
+	/*
+		W A T C H ·
+		· N · O · ·
+		· T E S T S
+		· · · T · ·
+		· · · S · ·
+	*/
+	#[test] fn one()
+	{
+		let mut cwd = Crossword::new();
+		assert_ok!( cwd.try_insert_word((0, 0), ACROSS, w!("watch")) );
+		assert_ok!( cwd.try_insert_word((1, 2), ACROSS, w!("test")) );
+		assert_ok!( cwd.try_insert_word((1, 0), DOWN,   w!("ant")) );
+		assert_ok!( cwd.try_insert_word((3, 0), DOWN,   w!("costs")) );
+		println!("{cwd}");
+
+		let loops = [(2, 1)];
+
+		let mut memo = HashMap::new();
+
+		for x in 0..cwd.width() as isize {
+		for y in 0..cwd.height() as isize
+		{
+			let can_escape = cwd.can_escape(x, y, &mut HashSet::new(), &mut memo);
+
+			if loops.contains(&(x, y)) || cwd.get(x, y).is_some() {
+				assert!( !can_escape, "\n({x}, {y}) escaped\n" );
+			} else {
+				assert!( can_escape, "\n({x}, {y}) couldn’t escape\n" );
+			}
+		}
+		}
+	}
+
+	/*
+		D E S T R O Y
+		· · H · · U ·
+		· · A · E T A
+		· · R · · E ·
+		· · P E A R ·
+	*/
+	#[test] fn c_shape()
+	{
+		let mut cwd = Crossword::new();
+		assert_ok!( cwd.try_insert_word((0, 0), ACROSS, w!("destroy")) );
+		assert_ok!( cwd.try_insert_word((4, 2), ACROSS, w!("eta")) );
+		assert_ok!( cwd.try_insert_word((2, 4), ACROSS, w!("pear")) );
+		assert_ok!( cwd.try_insert_word((2, 0), DOWN,   w!("sharp")) );
+		assert_ok!( cwd.try_insert_word((5, 0), DOWN,   w!("outer")) );
+		println!("{cwd}");
+
+		let loops = [(4, 1), (3, 1), (3, 2), (3, 3), (4, 3)];
+
+		let mut memo = HashMap::new();
+
+		for x in 0..cwd.width() as isize {
+		for y in 0..cwd.height() as isize
+		{
+			let can_escape = cwd.can_escape(x, y, &mut HashSet::new(), &mut memo);
+			
+			if loops.contains(&(x, y)) || cwd.get(x, y).is_some() {
+				assert!( !can_escape, "\n({x}, {y}) escaped\n" );
+			} else {
+				assert!( can_escape, "\n({x}, {y}) couldn’t escape\n" );
+			}
+		}
+		}
 	}
 }
