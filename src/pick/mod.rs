@@ -4,8 +4,8 @@ mod pick_strategy;
 pub use pick_strategy::{ PickStrategy };
 
 
-mod longest;
-use longest::{ longest };
+mod length;
+use length::{ longest, shortest };
 
 mod intersect;
 use intersect::{ best_intersect };

@@ -7,12 +7,20 @@ use crate::*;
 pub enum PickStrategy
 {
 	LONGEST,
+	SHORTEST,
 	INTERSECT,
 	// Temperature,
 }
 
 impl PickStrategy
 {
+	pub const ALL: [Self; 2] = [
+		Self::LONGEST,
+		Self::SHORTEST,
+		// Self::INTERSECT,
+	];
+
+
 	/// Apply this strategy to pick the next word for `explorer` to try inserting into its crossword.
 	/// 
 	/// Each strategy will pick the next word differently, resulting in very different crosswords!
@@ -24,7 +32,8 @@ impl PickStrategy
 	{
 		match self
 		{
-			Self::LONGEST   => longest(explorer),
+			Self::LONGEST => longest(explorer),
+			Self::SHORTEST => shortest(explorer),
 			Self::INTERSECT => best_intersect(explorer),
 		}
 	}
