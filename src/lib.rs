@@ -1,7 +1,5 @@
-// #![allow(unused)]
-
 mod utils;
-pub(crate) use utils::*;
+pub use utils::*;
 
 
 mod crossword;
@@ -21,7 +19,3 @@ pub use explore::{ Explorer, WordPriority };
 
 pub mod score;
 pub use score::{ ScoreStrategy };
-
-
-mod aliases;
-pub use aliases::{ XY, Str };
