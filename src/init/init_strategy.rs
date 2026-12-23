@@ -11,6 +11,11 @@ pub enum InitStrategy
 
 impl InitStrategy
 {
+	pub const ALL: [Self; 1] = [
+		Self::PLUS,
+	];
+
+
 	/// Apply this strategy to initialise `crossword` with a few words from `words`.
 	pub fn initialise_crossword(&self, crossword: &mut Crossword, words: &mut Vec<Str>)
 	{

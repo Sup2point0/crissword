@@ -59,7 +59,7 @@ impl<'s> Explorer<'s>
 		optionals: Vec<Str<'s>>,
 		strategies: ExploreStrategy,
 		stats: &'s ExplorerStats,
-	) -> Vec<Self>
+	) -> Vec<Explorer<'s>>
 	{
 		let mut out = vec![];
 
@@ -111,7 +111,10 @@ impl<'s> Explorer<'s>
 
 			std::mem::drop(data);
 			
-			println!("{}\nSize: {YELLOW}{}×{}{GREY} · {WHITE}Scored: {YELLOW}{score}{WHITE}\n", self.crossword, self.crossword.width(), self.crossword.height());
+			println!(
+				"{}\nSize: {YELLOW}{}×{}{GREY} · {WHITE}Scored: {YELLOW}{score}{GREY} · {WHITE}Strategies: {CYAN}{:?}{WHITE}\n",
+				self.crossword, self.crossword.width(), self.crossword.height(), self.strategies,
+			);
 		}
 		
 		// out.push(self);

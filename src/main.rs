@@ -4,6 +4,7 @@ use crissword::*;
 use clap;
 use clap::Parser;
 use itertools::Itertools;
+use itertools::iproduct;
 use rayon::prelude::*;
 
 use std::sync::{ Arc };
@@ -85,12 +86,6 @@ fn exec() -> Result<(), &'static str>
 		}
 	}
 
-	let sizes: Vec<(usize, usize)> = (min_width..=max_width).flat_map(|width|
-		(min_height..=max_height).map(move |height|
-			(width, height)
-		)
-	).collect();
-
 	let stats = Arc::new(ExplorerStats::new());
 	let done = Arc::new(AtomicBool::new(false));
 
@@ -108,10 +103,19 @@ fn exec() -> Result<(), &'static str>
 		}
 	});
 
-	let _branches: Vec<Vec<Explorer>> =
-		sizes
+	type Branch = (usize, usize, InitStrategy, PickStrategy);
+
+	let branches: Vec<Branch> =
+		iproduct!(
+			min_width..=max_width,
+			min_height..=max_height,
+			InitStrategy::ALL,
+			PickStrategy::ALL,
+		).collect();
+
+	branches
 		.into_par_iter()
-		.map(|(width, height)| {
+		.map(|(width, height, init, pick)| {
 			Explorer::explore(
 				width,
 				height,
@@ -119,15 +123,13 @@ fn exec() -> Result<(), &'static str>
 				borrow(&targets),
 				borrow(&optionals),
 				ExploreStrategy {
-					init: InitStrategy::PLUS,
-					pick: PickStrategy::LONGEST,
+					init, pick,
 					score: ScoreStrategy::LOOP_DENSITY,
 				},
 				&stats,
 			)
 		})
-		.collect()
-	;
+		.collect::<Vec<Vec<Explorer>>>();
 
 	done.store(true, Ordering::Relaxed);
 
