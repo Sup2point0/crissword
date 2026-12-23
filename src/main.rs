@@ -1,8 +1,10 @@
+use crissword::explore::ExplorerStats;
 use crissword::*;
 
 use clap;
 use clap::Parser;
 use itertools::Itertools;
+use rayon::prelude::*;
 
 use std::fs;
 use std::path::PathBuf;
@@ -11,8 +13,14 @@ use std::path::PathBuf;
 #[derive(clap::Parser)]
 struct Cli
 {
-	pub max_width: usize,
-	pub max_height: usize,
+	#[clap(long, num_args = 1..=2)]
+	pub size: Vec<usize>,
+
+	#[clap(long = "width", num_args = 1..=2)]
+	pub width: Vec<usize>,
+
+	#[clap(long = "height", num_args = 1..=2)]
+	pub height: Vec<usize>,
 
 	#[clap(long = "targets")]
 	pub path_targets: PathBuf,
@@ -25,7 +33,7 @@ struct Cli
 pub fn main()
 {
 	match exec() {
-		Ok(..) => {},
+		Ok(..) => {}
 		Err(e) => println!("{e}"),
 	}
 }
@@ -33,9 +41,25 @@ pub fn main()
 fn exec() -> Result<(), &'static str>
 {
 	let Cli {
-		max_width, max_height,
+		size, mut width, mut height,
 		path_targets, path_optionals,
 	} = Cli::parse();
+
+	if !size.is_empty() {
+		width = size.clone();
+		height = size;
+	}
+
+	/* Forcing smaller sizes often helps the algorithm produce better crosswords! */
+	let Some(max_width) = width.pop() else {
+		return Err("Please provide a width for the crossword!")
+	};
+	let min_width = width.pop().unwrap_or(max_width / 2);
+
+	let Some(max_height) = height.pop() else {
+		return Err("Please provide a height for the crossword!")
+	};
+	let min_height = height.pop().unwrap_or(max_height / 2);
 
 	/* These are the core words we really want in the crossword. */
 	let targets_raw = fs::read_to_string(path_targets).unwrap();
@@ -57,20 +81,36 @@ fn exec() -> Result<(), &'static str>
 		}
 	}
 
-	/*
-		To work with lifetimes, we will keep ownership of the original strings inside `targets` and `optionals` under this function, `exec()`.
-	*/
-	Explorer::explore(
-		max_width,
-		max_height,
-		borrow(&targets),
-		borrow(&optionals),
-		ExploreStrategy {
-			init: InitStrategy::PLUS,
-			pick: PickStrategy::LONGEST,
-			score: ScoreStrategy::HYBRID,
-		}
-	);
+	let sizes: Vec<(usize, usize)> = (min_width..=max_width).flat_map(|width|
+		(min_height..=max_height).map(move |height|
+			(width, height)
+		)
+	).collect();
+
+	let stats = ExplorerStats::new();
+
+	let _branches: Vec<Vec<Explorer>> =
+		sizes
+		.into_par_iter()
+		.map(|(width, height)| {
+			Explorer::explore(
+				width,
+				height,
+				/* NOTE: To work with lifetimes, we will keep ownership of the original strings inside `targets` and `optionals` under this function, `exec()`. */
+				borrow(&targets),
+				borrow(&optionals),
+				ExploreStrategy {
+					init: InitStrategy::PLUS,
+					pick: PickStrategy::LONGEST,
+					score: ScoreStrategy::HYBRID,
+				},
+				&stats,
+			)
+		})
+		.collect()
+	;
+
+	println!("{stats:?}");
 
 	Ok(())
 }
