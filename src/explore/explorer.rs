@@ -1,5 +1,18 @@
 use crate::*;
 
+use itertools::Itertools;
+
+
+/// Which word pool a word came from.
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
+pub enum WordPriority
+{
+	/// This word should definitely be included in the crossword if possible.
+	TARGET,
+
+	/// This is a supplemental word that could be included to make a better crossword.
+	OPTIONAL,
+}
 
 /// One branch of exploration for creating a crossword.
 #[derive(Clone, Debug)]
@@ -25,13 +38,109 @@ pub struct Explorer<'s>
 	pub strategies: CrosswordStrategy,
 }
 
-/// Which word pool a word came from.
-#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
-pub enum WordPriority
-{
-	/// This word should definitely be included in the crossword if possible.
-	TARGET,
 
-	/// This is a supplemental word that could be included to make a better crossword.
-	OPTIONAL,
+static mut HIGH_SCORE: f32 = 0.0;
+
+pub const MAX_FAILURES: usize = 10;
+
+impl<'s> Explorer<'s>
+{
+	/// Run the explorer to find ways of adding words from `targets` and `optionals` to `crossword`.
+	/// 
+	/// This does its best to fit _all_ words from `targets`, with help from `optionals`, to create a _packed_ and high-scoring crossword.
+	pub fn explore(self) -> Vec<Self>
+	{
+		let mut out = vec![];
+
+		self.step(&mut out);
+
+		out
+	}
+
+	/// Run one iteration of `explorer`, accumulating the result into `out` if finished.
+	fn step(mut self, out: &mut Vec<Self>)
+	{
+		/* NOTE: Need to copy strategy to avoid borrow clashes */
+		let strategy = self.strategies.pick;
+
+		/* If we fail enough times, it’s probably an indication that it’s safe to stop since we can’t improve anymore */
+		for _ in 0..MAX_FAILURES
+		{
+			let Some((target, priority)) = strategy.pick_next_word(&mut self)
+				else { continue };
+
+			match self.try_add_word(target, out)
+			{
+				/* We successfully fit a word! Flush `.failed` to retry them */
+				Ok(..) => {
+					/* NOTE: `.failed` is in descending order of optimality, so reversing means we reinsert the best words last. */
+					for (answer, priority) in self.failed.drain(..).rev() {
+						match priority {
+							WordPriority::TARGET => self.targets.push(answer),
+							WordPriority::OPTIONAL => self.optionals.push(answer),
+						}
+					}
+				}
+
+				/* This word couldn’t go anywhere, retry later */
+				Err(..) => {
+					self.failed.push((target, priority));
+				}
+			}
+		}
+
+		/* Explorer has finished, this is the crossword it ended up with! */
+		let score = self.strategies.score.evaluate(&self.crossword);
+		
+		unsafe {
+			if score > HIGH_SCORE {
+				HIGH_SCORE = score;
+				println!("{}", self.crossword);
+				println!("{score}");
+			}
+		}
+
+		out.push(self);
+	}
+
+	/// Explore every way of adding `target` to `self.crossword`, accumulating the results into `out`.
+	/// 
+	/// Errors if the word could not be added.
+	fn try_add_word(&self,
+		target: Str,
+		out: &mut Vec<Self>,
+	) -> Result<(), ()>
+	{
+		let mut res = Err(());
+
+		// TODO(minor) optimise to avoid dropping original `explorer`
+		let cwd = &self.crossword;
+
+		for word in cwd.words().collect_vec()
+		{
+			for (i, j) in Crossword::find_intersections(&word.answer, target)
+			{
+				/* Calculate where we should start from, to intersect with this word */
+				let x: isize;
+				let y: isize;
+				match word.direction {
+					ACROSS => { x = word.x + i as isize; y = word.y - j as isize; }
+					DOWN   => { x = word.x - j as isize; y = word.y + i as isize; }
+				}
+				
+				let direction = word.direction.flip();
+
+				if let Ok(..) = cwd.check_can_insert_word((x, y), direction, target)
+				{
+					res = Ok(());
+
+					let mut branch = self.clone();
+					branch.crossword.unchecked_insert_word((x, y), direction, target);
+					branch.step(out);
+				}
+			}
+		}
+
+		res
+	}
 }

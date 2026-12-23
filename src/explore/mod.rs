@@ -2,7 +2,3 @@
 
 mod explorer;
 pub use explorer::{ Explorer, WordPriority };
-
-mod pack;
-pub use pack::{ pack };
-

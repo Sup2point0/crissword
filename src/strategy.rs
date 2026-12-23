@@ -18,10 +18,16 @@ impl CrosswordStrategy
 		optionals: Vec<Str<'s>>,
 	) -> Vec<Explorer<'s>>
 	{
-		let mut cwd = Crossword::with_size(max_width, max_height);
+		let mut crossword = Crossword::with_size(max_width, max_height);
 
-		self.init.initialise_crossword(&mut cwd, &mut targets);
-	
-		explore::pack(cwd, targets, optionals, self)
+		self.init.initialise_crossword(&mut crossword, &mut targets);
+
+		let explorer = Explorer {
+			crossword, targets, optionals,
+			failed: vec![],
+			strategies: self,
+		};
+
+		explorer.explore()
 	}
 }
