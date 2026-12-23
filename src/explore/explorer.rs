@@ -50,11 +50,29 @@ impl<'s> Explorer<'s>
 	/// Run the explorer to find ways of adding words from `targets` and `optionals` to `crossword`.
 	/// 
 	/// This does its best to fit _all_ words from `targets`, with help from `optionals`, to create a _packed_ and high-scoring crossword.
-	pub fn explore(self) -> Vec<Self>
+	pub fn explore(
+		max_width: usize,
+		max_height: usize,
+		targets: Vec<Str<'s>>,
+		optionals: Vec<Str<'s>>,
+		strategies: CrosswordStrategy,
+	) -> Vec<Self>
 	{
 		let mut out = vec![];
 
-		self.step(&mut out);
+		let mut explorer = Self {
+			crossword: Crossword::with_size(max_width, max_height),
+			targets, optionals,
+			failed: vec![],
+			strategies,
+		};
+
+		explorer.strategies.init.initialise_crossword(
+			&mut explorer.crossword,
+			&mut explorer.targets
+		);
+		
+		explorer.step(&mut out);
 
 		out
 	}

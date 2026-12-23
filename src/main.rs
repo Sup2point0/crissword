@@ -59,18 +59,19 @@ fn exec(args: Cli) -> Result<(), &'static str>
 		}
 	}
 
-	let strategy = CrosswordStrategy {
-		init: InitStrategy::PLUS,
-		pick: PickStrategy::LONGEST,
-		score: ScoreStrategy::HYBRID,
-	};
-
 	/*
 		To work with lifetimes, we will keep ownership of the original strings inside `targets` and `optionals` under this function, `exec()`.
 	*/
-	strategy.create(
-		max_width, max_height,
-		borrow(&targets), borrow(&optionals),
+	Explorer::explore(
+		max_width,
+		max_height,
+		borrow(&targets),
+		borrow(&optionals),
+		CrosswordStrategy {
+			init: InitStrategy::PLUS,
+			pick: PickStrategy::LONGEST,
+			score: ScoreStrategy::HYBRID,
+		}
 	);
 
 	Ok(())
