@@ -22,6 +22,6 @@ impl CrosswordStrategy
 
 		self.init.initialise_crossword(&mut cwd, &mut targets);
 	
-		optimise::pack(cwd, targets, optionals, self)
+		explore::pack(cwd, targets, optionals, self)
 	}
 }

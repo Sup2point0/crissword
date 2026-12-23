@@ -16,8 +16,8 @@ pub use init::{ InitStrategy };
 pub mod pick;
 pub use pick::{ PickStrategy };
 
-pub mod optimise;
-pub use optimise::{ Explorer, WordPriority };
+pub mod explore;
+pub use explore::{ Explorer, WordPriority };
 
 pub mod score;
 pub use score::{ ScoreStrategy };
