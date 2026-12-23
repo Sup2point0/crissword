@@ -35,7 +35,7 @@ pub struct Explorer<'s>
 	pub failed: Vec<(Str<'s>, WordPriority)>,
 
 	/// What strategy are we using for picking the next word to insert?
-	pub strategies: CrosswordStrategy,
+	pub strategies: ExploreStrategy,
 }
 
 
@@ -55,7 +55,7 @@ impl<'s> Explorer<'s>
 		max_height: usize,
 		targets: Vec<Str<'s>>,
 		optionals: Vec<Str<'s>>,
-		strategies: CrosswordStrategy,
+		strategies: ExploreStrategy,
 	) -> Vec<Self>
 	{
 		let mut out = vec![];

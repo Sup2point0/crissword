@@ -2,3 +2,6 @@
 
 mod explorer;
 pub use explorer::{ Explorer, WordPriority };
+
+mod explore_strategy;
+pub use explore_strategy::{ ExploreStrategy };

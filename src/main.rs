@@ -67,7 +67,7 @@ fn exec(args: Cli) -> Result<(), &'static str>
 		max_height,
 		borrow(&targets),
 		borrow(&optionals),
-		CrosswordStrategy {
+		ExploreStrategy {
 			init: InitStrategy::PLUS,
 			pick: PickStrategy::LONGEST,
 			score: ScoreStrategy::HYBRID,
