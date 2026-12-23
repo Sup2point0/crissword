@@ -104,11 +104,8 @@ impl Crossword
 			/* We’re only checking empty cells */
 			if let Some(..) = self.get(x, y) { continue }
 
-			/// Which cells we have visited in this singular walk.
-			let mut visited = HashSet::<XY>::new();
-
 			/* If we can’t escape the crossword from a cell, then it must be inside a closed loop! */
-			if !self.can_escape(x, y, &mut visited, &mut memo) {
+			if !self.can_escape(x, y, &mut memo) {
 				observed += 1;
 			}
 		}
@@ -117,10 +114,32 @@ impl Crossword
 		observed
 	}
 
+}
+
+/// Helpers
+impl Crossword
+{
 	/// Can we escape the crossword from `(x, y)`?
-	fn can_escape(&self, x: isize, y: isize, visited: &mut HashSet<XY>, memo: &mut HashMap<XY, bool>) -> bool
+	/// 
+	/// `memo` is a cache of previously-checked cells, which keeps an exhaustive check of all cells in the crossword bounded at O(width × height) complexity.
+	pub fn can_escape(&self,
+		x: isize,
+		y: isize,
+		memo: &mut HashMap<XY, bool>,
+	) -> bool
 	{
-		/* This prevents us from infinitely retracting ourselves. */
+		self._can_escape_(x, y, memo, &mut HashSet::new())
+	}
+
+	/// The recursive backing function for [`Self::can_escape`], which tracks previously `visited` cells to prevent infinitely retracing its own steps.
+	fn _can_escape_(&self,
+		x: isize,
+		y: isize,
+		memo: &mut HashMap<XY, bool>,
+		visited: &mut HashSet<XY>,
+	) -> bool
+	{
+		/* This prevents us from infinitely retracing ourselves. */
 		if visited.contains(&(x, y)) {
 			return false
 		}
@@ -146,10 +165,10 @@ impl Crossword
 		}
 
 		let can_escape =
-				self.can_escape(x - 1, y, visited, memo)
-			|| self.can_escape(x + 1, y, visited, memo)
-			|| self.can_escape(x, y - 1, visited, memo)
-			|| self.can_escape(x, y + 1, visited, memo);
+				self._can_escape_(x - 1, y, memo, visited)
+			|| self._can_escape_(x + 1, y, memo, visited)
+			|| self._can_escape_(x, y - 1, memo, visited)
+			|| self._can_escape_(x, y + 1, memo, visited);
 
 		memo.insert((x, y), can_escape);
 
@@ -165,6 +184,11 @@ impl Crossword
 {
 	use super::*;
 
+	/*
+		T O P
+		O · O
+		P O T
+	*/
 	#[test] fn one()
 	{
 		let mut cwd = Crossword::new();
@@ -172,7 +196,44 @@ impl Crossword
 		assert_ok!( cwd.try_insert_word((0, 0), DOWN,   w!("top")) );
 		assert_ok!( cwd.try_insert_word((0, 2), ACROSS, w!("pot")) );
 		assert_ok!( cwd.try_insert_word((2, 0), DOWN,   w!("pot")) );
+		println!("{cwd}");
+
 		assert_eq!( cwd.count_loops(), 1 );
+	}
+
+	/*
+		M A T C H
+		A · · · I
+		P I N E S
+	*/
+	#[test] fn three()
+	{
+		let mut cwd = Crossword::new();
+		assert_ok!( cwd.try_insert_word((0, 0), ACROSS, w!("match")) );
+		assert_ok!( cwd.try_insert_word((0, 2), ACROSS, w!("pines")) );
+		assert_ok!( cwd.try_insert_word((0, 0), DOWN,   w!("map")) );
+		assert_ok!( cwd.try_insert_word((4, 0), DOWN,   w!("his")) );
+		println!("{cwd}");
+
+		assert_eq!( cwd.count_loops(), 3 );
+	}
+
+	/*
+		M A T C H
+		A · O · I
+		P I N E S
+	*/
+	#[test] fn two_ones()
+	{
+		let mut cwd = Crossword::new();
+		assert_ok!( cwd.try_insert_word((0, 0), ACROSS, w!("match")) );
+		assert_ok!( cwd.try_insert_word((0, 2), ACROSS, w!("pines")) );
+		assert_ok!( cwd.try_insert_word((0, 0), DOWN,   w!("map")) );
+		assert_ok!( cwd.try_insert_word((2, 0), DOWN,   w!("ton")) );
+		assert_ok!( cwd.try_insert_word((4, 0), DOWN,   w!("his")) );
+		println!("{cwd}");
+
+		assert_eq!( cwd.count_loops(), 2 );
 	}
 }
 
@@ -203,7 +264,7 @@ impl Crossword
 		for x in 0..cwd.width() as isize {
 		for y in 0..cwd.height() as isize
 		{
-			let can_escape = cwd.can_escape(x, y, &mut HashSet::new(), &mut memo);
+			let can_escape = cwd.can_escape(x, y, &mut memo);
 
 			if loops.contains(&(x, y)) || cwd.get(x, y).is_some() {
 				assert!( !can_escape, "\n({x}, {y}) escaped\n" );
@@ -238,7 +299,7 @@ impl Crossword
 		for x in 0..cwd.width() as isize {
 		for y in 0..cwd.height() as isize
 		{
-			let can_escape = cwd.can_escape(x, y, &mut HashSet::new(), &mut memo);
+			let can_escape = cwd.can_escape(x, y, &mut memo);
 			
 			if loops.contains(&(x, y)) || cwd.get(x, y).is_some() {
 				assert!( !can_escape, "\n({x}, {y}) escaped\n" );
