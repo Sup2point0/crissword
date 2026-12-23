@@ -97,10 +97,14 @@ fn exec() -> Result<(), &'static str>
 	let stats2 = Arc::clone(&stats);
 	let done2 = Arc::clone(&done);
 
-	let monitor = thread::spawn(move || {
+	let monitor = thread::spawn(move ||
+	{
+		/* Don’t disrupt the initial burst of high scores. */
+		thread::sleep(Duration::from_secs(3));
+
 		while !done2.load(Ordering::Relaxed) {
 			println!("{PREV}{CLEAR}{stats2}");
-			thread::sleep(Duration::from_millis(1000));
+			thread::sleep(Duration::from_millis(1500));
 		}
 	});
 

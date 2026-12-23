@@ -46,7 +46,7 @@ pub struct Explorer<'s>
 
 impl<'s> Explorer<'s>
 {
-	pub const MAX_FAILURES: usize = 10;
+	pub const MAX_FAILURES: u8 = 16;
 
 
 	/// Run the explorer to find ways of adding words from `targets` and `optionals` to `crossword`.
@@ -88,8 +88,10 @@ impl<'s> Explorer<'s>
 		let strategy = self.strategies.pick;
 
 		/* If we fail enough times, it’s probably an indication that it’s safe to stop since we can’t improve anymore */
-		for _ in 0..Self::MAX_FAILURES
+		for failures in 0..Self::MAX_FAILURES
 		{
+			self.stats.most_failures.fetch_max(failures, Ordering::Relaxed);
+
 			let Some((target, priority)) = strategy.pick_next_word(&mut self)
 				else { continue };
 
@@ -97,13 +99,21 @@ impl<'s> Explorer<'s>
 		}
 
 		/* Explorer has finished, this is the crossword it ended up with! */
-		let score = self.strategies.score.evaluate(&self.crossword).round() as u32;
-		let old_high = self.stats.high_score.fetch_max(score, Ordering::Relaxed);
-		
-		if score > old_high {
-			println!("{}\nSize: {}×{}{GREY} · {WHITE}Scored: {score}\n", self.crossword, self.crossword.width(), self.crossword.height());
-		}
+		self.stats.branches_done.fetch_add(1, Ordering::Relaxed);
 
+		let score = self.strategies.score.evaluate(&self.crossword);
+
+		/* Atomically update high score */
+		let mut data = self.stats.high_score.lock().unwrap();
+
+		if score > *data {
+			*data = score;
+
+			std::mem::drop(data);
+			
+			println!("{}\nSize: {YELLOW}{}×{}{GREY} · {WHITE}Scored: {YELLOW}{score}{WHITE}\n", self.crossword, self.crossword.width(), self.crossword.height());
+		}
+		
 		// out.push(self);
 	}
 
@@ -153,7 +163,7 @@ impl<'s> Explorer<'s>
 						}
 					}
 
-					self.stats.branches.fetch_add(1, Ordering::Relaxed);
+					self.stats.branches_started.fetch_add(1, Ordering::Relaxed);
 
 					let mut branch = self.clone();
 					branch.crossword.unchecked_insert_word((x, y), direction, target);
