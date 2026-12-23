@@ -41,10 +41,12 @@ pub struct Explorer<'s>
 
 static mut HIGH_SCORE: f32 = 0.0;
 
-pub const MAX_FAILURES: usize = 10;
 
 impl<'s> Explorer<'s>
 {
+	pub const MAX_FAILURES: usize = 10;
+
+
 	/// Run the explorer to find ways of adding words from `targets` and `optionals` to `crossword`.
 	/// 
 	/// This does its best to fit _all_ words from `targets`, with help from `optionals`, to create a _packed_ and high-scoring crossword.
@@ -64,29 +66,12 @@ impl<'s> Explorer<'s>
 		let strategy = self.strategies.pick;
 
 		/* If we fail enough times, it’s probably an indication that it’s safe to stop since we can’t improve anymore */
-		for _ in 0..MAX_FAILURES
+		for _ in 0..Self::MAX_FAILURES
 		{
 			let Some((target, priority)) = strategy.pick_next_word(&mut self)
 				else { continue };
 
-			match self.try_add_word(target, out)
-			{
-				/* We successfully fit a word! Flush `.failed` to retry them */
-				Ok(..) => {
-					/* NOTE: `.failed` is in descending order of optimality, so reversing means we reinsert the best words last. */
-					for (answer, priority) in self.failed.drain(..).rev() {
-						match priority {
-							WordPriority::TARGET => self.targets.push(answer),
-							WordPriority::OPTIONAL => self.optionals.push(answer),
-						}
-					}
-				}
-
-				/* This word couldn’t go anywhere, retry later */
-				Err(..) => {
-					self.failed.push((target, priority));
-				}
-			}
+			self.try_add_word(target, priority, out);
 		}
 
 		/* Explorer has finished, this is the crossword it ended up with! */
@@ -106,12 +91,14 @@ impl<'s> Explorer<'s>
 	/// Explore every way of adding `target` to `self.crossword`, accumulating the results into `out`.
 	/// 
 	/// Errors if the word could not be added.
-	fn try_add_word(&self,
-		target: Str,
+	fn try_add_word(&mut self,
+		target: Str<'s>,
+		priority: WordPriority,
 		out: &mut Vec<Self>,
-	) -> Result<(), ()>
+	)
 	{
-		let mut res = Err(());
+		/* Did we manage to find a way of fitting `target`? */
+		let mut did_fit = false;
 
 		// TODO(minor) optimise to avoid dropping original `explorer`
 		let cwd = &self.crossword;
@@ -132,7 +119,20 @@ impl<'s> Explorer<'s>
 
 				if let Ok(..) = cwd.check_can_insert_word((x, y), direction, target)
 				{
-					res = Ok(());
+					/* We successfully fit a word! */
+					if !did_fit {
+						did_fit = true;
+
+						/* Flush `.failed` to retry those words */
+						/* NOTE: We only want to flush `failed` once inside this function, which we do on the first assignment to `did_fit`. */
+						/* NOTE: `.failed` is in descending order of optimality, so reversing we reinsert the best words last. */
+						for (answer, priority) in self.failed.drain(..).rev() {
+							match priority {
+								WordPriority::TARGET => self.targets.push(answer),
+								WordPriority::OPTIONAL => self.optionals.push(answer),
+							}
+						}
+					}
 
 					let mut branch = self.clone();
 					branch.crossword.unchecked_insert_word((x, y), direction, target);
@@ -141,6 +141,9 @@ impl<'s> Explorer<'s>
 			}
 		}
 
-		res
+		/* This word couldn’t go anywhere, retry it later */
+		if !did_fit {
+			self.failed.push((target, priority))
+		}
 	}
 }
