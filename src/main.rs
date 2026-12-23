@@ -4,7 +4,6 @@ use clap;
 use clap::Parser;
 use itertools::Itertools;
 
-use std::collections::{ VecDeque };
 use std::fs;
 use std::path::PathBuf;
 
@@ -49,7 +48,7 @@ fn exec(args: Cli) -> Result<(), &'static str>
 	}
 
 	/* This is a large pool of words to pick from, to flesh out the crossword. */
-	let mut optionals = VecDeque::new();
+	let mut optionals = vec![];
 
 	if let Some(path_optionals) = path_optionals {
 		let optionals_raw = fs::read_to_string(path_optionals).unwrap();
@@ -61,9 +60,9 @@ fn exec(args: Cli) -> Result<(), &'static str>
 	}
 
 	let strategy = CrosswordStrategy {
-		init_strategy: InitStrategy::PLUS,
-		pick_strategy: PickStrategy::LONGEST,
-		score_strategy: ScoreStrategy::HYBRID,
+		init: InitStrategy::PLUS,
+		pick: PickStrategy::LONGEST,
+		score: ScoreStrategy::HYBRID,
 	};
 
 	/*
@@ -77,7 +76,8 @@ fn exec(args: Cli) -> Result<(), &'static str>
 	Ok(())
 }
 
-fn prepare_words(raw: String) -> VecDeque<Vec<char>>
+/// Extract the words on each line of `raw`.
+fn prepare_words(raw: String) -> Vec<Vec<char>>
 {
 	raw.lines()
 		.filter(|s| !s.is_empty())
@@ -86,13 +86,11 @@ fn prepare_words(raw: String) -> VecDeque<Vec<char>>
 				.map(|c| c.to_ascii_lowercase())
 				.collect_vec()
 		)
-		.sorted_unstable_by_key(|s| s.len())
-		.rev()
 		.collect()
 }
 
 /// Create a shallow copy of `words`, containing references to the original strings.
-fn borrow(words: &VecDeque<Vec<char>>) -> VecDeque<Str<'_>>
+fn borrow(words: &Vec<Vec<char>>) -> Vec<Str<'_>>
 {
 	words.iter().map(Vec::as_slice).collect()
 }

@@ -2,8 +2,6 @@ use crate::*;
 
 use itertools::Itertools;
 
-use std::collections::{ VecDeque, HashSet };
-
 
 static mut HIGH_SCORE: f32 = 0.0;
 
@@ -15,17 +13,16 @@ pub const MAX_FAILURES: usize = 10;
 /// This does its best to fit _all_ words from `targets`, with help from `optionals`, to create a _packed_ and high-scoring crossword.
 pub fn pack<'s>(
 	crossword: Crossword,
-	targets: VecDeque<Str<'s>>,
-	optionals: VecDeque<Str<'s>>,
+	targets: Vec<Str<'s>>,
+	optionals: Vec<Str<'s>>,
 	strategies: CrosswordStrategy,
 ) -> Vec<Explorer<'s>>
 {
 	let mut out = vec![];
 
 	let explorer = Explorer {
-		num_targets: targets.len(),
 		crossword, targets, optionals,
-		failed: HashSet::new(),
+		failed: vec![],
 		strategies,
 	};
 	step(explorer, &mut out);
@@ -37,7 +34,7 @@ pub fn pack<'s>(
 fn step<'s>(mut explorer: Explorer<'s>, out: &mut Vec<Explorer<'s>>)
 {
 	/* NOTE: Need to copy strategy to avoid borrow clashes */
-	let strategy = explorer.strategies.pick_strategy;
+	let strategy = explorer.strategies.pick;
 
 	/* If we fail enough times, it’s probably an indication that it’s safe to stop since we can’t improve anymore */
 	for _ in 0..MAX_FAILURES
@@ -47,22 +44,26 @@ fn step<'s>(mut explorer: Explorer<'s>, out: &mut Vec<Explorer<'s>>)
 
 		match try_add_word(&explorer, target, out)
 		{
-			/* We successfully fit a word! */
-			Ok(..) => break,
-
-			/* This word couldn’t go anywhere, restore it but mark it as failed */
-			Err(..) => {
-				match priority {
-					WordPriority::TARGET   => explorer.targets.push_back(target),
-					WordPriority::OPTIONAL => explorer.optionals.push_back(target),
+			/* We successfully fit a word! Flush `.failed` to retry them */
+			Ok(..) => {
+				/* NOTE: `.failed` is in descending order of optimality, so reversing means we reinsert the best words last. */
+				for (answer, priority) in explorer.failed.drain(..).rev() {
+					match priority {
+						WordPriority::TARGET => explorer.targets.push(answer),
+						WordPriority::OPTIONAL => explorer.optionals.push(answer),
+					}
 				}
-				explorer.failed.insert(target);
+			}
+
+			/* This word couldn’t go anywhere, retry later */
+			Err(..) => {
+				explorer.failed.push((target, priority));
 			}
 		}
 	}
 
 	/* Explorer has finished, this is the crossword it ended up with! */
-	let score = explorer.strategies.score_strategy.evaluate(&explorer.crossword);
+	let score = explorer.strategies.score.evaluate(&explorer.crossword);
 	
 	unsafe {
 		if score > HIGH_SCORE {
