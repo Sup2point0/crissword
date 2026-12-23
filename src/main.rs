@@ -24,24 +24,22 @@ struct Cli
 
 pub fn main()
 {
-	let cli = Cli::parse();
-
-	match exec(cli) {
+	match exec() {
 		Ok(..) => {},
 		Err(e) => println!("{e}"),
 	}
 }
 
-fn exec(args: Cli) -> Result<(), &'static str>
+fn exec() -> Result<(), &'static str>
 {
 	let Cli {
 		max_width, max_height,
 		path_targets, path_optionals,
-	} = args;
+	} = Cli::parse();
 
 	/* These are the core words we really want in the crossword. */
 	let targets_raw = fs::read_to_string(path_targets).unwrap();
-	let targets = prepare_words(targets_raw);
+	let targets = extract_words(targets_raw);
 
 	if targets.is_empty() {
 		return Err("Your first file contained no target words!")
@@ -52,7 +50,7 @@ fn exec(args: Cli) -> Result<(), &'static str>
 
 	if let Some(path_optionals) = path_optionals {
 		let optionals_raw = fs::read_to_string(path_optionals).unwrap();
-		optionals = prepare_words(optionals_raw);
+		optionals = extract_words(optionals_raw);
 
 		if optionals.is_empty() {
 			return Err("Your second file contained no optional words!")
@@ -78,7 +76,9 @@ fn exec(args: Cli) -> Result<(), &'static str>
 }
 
 /// Extract the words on each line of `raw`.
-fn prepare_words(raw: String) -> Vec<Vec<char>>
+/// 
+/// We require a little more complex logic because we want to represent strings as `&[char]`s for safe random access.
+fn extract_words(raw: String) -> Vec<Vec<char>>
 {
 	raw.lines()
 		.filter(|s| !s.is_empty())

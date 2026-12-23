@@ -1,4 +1,4 @@
-//! This module implements _optimisers_: strategies for completing an initialised crossword.
+//! This module implements [`Explorer`], the primary interface for creating crosswords.
 
 mod explorer;
 pub use explorer::{ Explorer, WordPriority };
