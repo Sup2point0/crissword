@@ -95,7 +95,6 @@ impl Crossword
 
 		let mut observed = 0;
 
-		/// Which cells we have visited, and whether we can escape the crossword from them.
 		let mut memo = HashMap::<XY, bool>::new();
 
 		for x in self.x_min..=self.x_max {
@@ -114,6 +113,50 @@ impl Crossword
 		observed
 	}
 
+	/// How common are _small_ closed loops in the crossword?
+	/// 
+	/// Small loops are desirable because they indicate a high density of intersecting.
+	/// 
+	/// This does not calculate a concrete count, but rather computes a weighted metric (unbounded, roughly +1.0 / 1×1 loop)
+	pub fn loop_density(&self) -> f32
+	{
+		/* First, identify which cells are in closed loops. */
+		let mut loops = Vec::<XY>::new();
+		let mut memo = HashMap::<XY, bool>::new();
+
+		for x in self.x_min..=self.x_max {
+		for y in self.y_min..=self.y_max
+		{
+			/* We’re only checking empty cells */
+			if let Some(..) = self.get(x, y) { continue }
+
+			/* If we can’t escape the crossword from a cell, then it must be inside a closed loop! */
+			if !self.can_escape(x, y, &mut memo) {
+				loops.push((x, y));
+			}
+		}
+		}
+
+		/* Then, check how small these loops are generally. */
+		let mut score = 0.0;
+
+		for (x, y) in loops {
+			let mut walls = 0;
+			if let Some(..) = self.get(x - 1, y) { walls += 1 }
+			if let Some(..) = self.get(x + 1, y) { walls += 1 }
+			if let Some(..) = self.get(x, y - 1) { walls += 1 }
+			if let Some(..) = self.get(x, y + 1) { walls += 1 }
+
+			match walls {
+				4 => { score += 1.0 }  // 1×1 loop, fantastic!
+				3 => { score += 0.4 }  // ┌─┐ shape, pretty good.
+				2 => { score += 0.1 }  // | | corridor, not too shabby. (we anticipate a lot of these)
+				_ => {}
+			}
+		}
+
+		score
+	}
 }
 
 /// Helpers

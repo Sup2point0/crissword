@@ -104,7 +104,7 @@ impl<'s> Explorer<'s>
 			println!("{}\nSize: {}×{}{GREY} · {WHITE}Scored: {score}\n", self.crossword, self.crossword.width(), self.crossword.height());
 		}
 
-		out.push(self);
+		// out.push(self);
 	}
 
 	/// Explore every way of adding `target` to `self.crossword`, accumulating the results into `out`.

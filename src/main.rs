@@ -117,7 +117,7 @@ fn exec() -> Result<(), &'static str>
 				ExploreStrategy {
 					init: InitStrategy::PLUS,
 					pick: PickStrategy::LONGEST,
-					score: ScoreStrategy::HYBRID,
+					score: ScoreStrategy::LOOP_DENSITY,
 				},
 				&stats,
 			)

@@ -6,6 +6,8 @@ use crate::*;
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
 pub enum ScoreStrategy
 {
+	LOOP_DENSITY,
+
 	HYBRID,
 }
 
@@ -15,6 +17,7 @@ impl ScoreStrategy
 	{
 		match self
 		{
+			Self::LOOP_DENSITY => crossword.loop_density(),
 			Self::HYBRID => hybrid(crossword),
 		}
 	}
