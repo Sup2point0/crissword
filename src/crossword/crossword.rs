@@ -39,6 +39,23 @@ impl Crossword
 			..Default::default()
 		}
 	}
+
+	pub fn from<const X: usize, const Y: usize>(
+		data: [[char; X]; Y]
+	) -> Self
+	{
+		let mut out = Self::with_size(data[0].len(), data.len());
+
+		for (y, row) in data.iter().enumerate() {
+			for (x, cell) in row.iter().enumerate() {
+				if *cell != ' ' {
+					out.unchecked_insert_char((x as isize, y as isize), *cell);
+				}
+			}
+		}
+
+		out
+	}
 }
 
 /// Accessors
@@ -230,15 +247,19 @@ impl Crossword
 	fn try_insert_char(&mut self, at: XY, c: char) -> Result<(), String>
 	{
 		self.check_can_insert_char(at, c)?;
+		self.unchecked_insert_char(at, c);
 
+		Ok(())
+	}
+
+	pub fn unchecked_insert_char(&mut self, at: XY, c: char)
+	{
 		self.x_min = self.x_min.min(at.0);
 		self.x_max = self.x_max.max(at.0);
 		self.y_min = self.y_min.min(at.1);
 		self.y_max = self.y_max.max(at.1);
 
 		self.cells.insert(at, c);
-
-		Ok(())
 	}
 }
 

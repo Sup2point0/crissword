@@ -223,6 +223,179 @@ impl Crossword
 #[cfg(test)] use assertables::{ assert_ok };
 
 
+#[cfg(test)] mod aspect_ratio
+{
+	use super::*;
+
+	#[test] fn square()
+	{
+		let cwd = Crossword::from([
+			['X'],
+		]);
+		assert_eq!( cwd.aspect_ratio(), 1.0 );
+		let cwd = Crossword::from([
+			['X', 'X', 'X'],
+			['X', 'X', 'X'],
+			['X', 'X', 'X'],
+		]);
+		assert_eq!( cwd.aspect_ratio(), 1.0 );
+		
+		let cwd = Crossword::from([
+			['X', 'X', 'X', 'X', 'X', 'X', 'X'],
+			['X', 'X', 'X', 'X', 'X', 'X', 'X'],
+			['X', 'X', 'X', 'X', 'X', 'X', 'X'],
+			['X', 'X', 'X', 'X', 'X', 'X', 'X'],
+			['X', 'X', 'X', 'X', 'X', 'X', 'X'],
+			['X', 'X', 'X', 'X', 'X', 'X', 'X'],
+			['X', 'X', 'X', 'X', 'X', 'X', 'X'],
+		]);
+		assert_eq!( cwd.aspect_ratio(), 1.0 );
+	}
+}
+
+#[cfg(test)] mod density
+{
+	use super::*;
+
+	#[test] fn full()
+	{
+		let cwd = Crossword::from([
+			['X'],
+		]);
+		assert_eq!( cwd.density(), 1.0 );
+		
+		let cwd = Crossword::from([
+			['X', 'X', 'X'],
+			['X', 'X', 'X'],
+			['X', 'X', 'X'],
+		]);
+		assert_eq!( cwd.density(), 1.0 );
+	}
+
+	#[test] fn sparse()
+	{
+		let cwd = Crossword::from([
+			['X', 'X', 'X'],
+			['X', ' ', 'X'],
+			['X', 'X', 'X'],
+		]);
+		assert_eq!( cwd.density(), 8.0 / 9.0 );
+
+		let cwd = Crossword::from([
+			[' ', 'X', ' '],
+			['X', ' ', 'X'],
+			[' ', 'X', ' '],
+		]);
+		assert_eq!( cwd.density(), 4.0 / 9.0 );
+
+		let cwd = Crossword::from([
+			['X', ' ', ' '],
+			[' ', ' ', ' '],
+			[' ', ' ', 'X'],
+		]);
+		assert_eq!( cwd.density(), 2.0 / 9.0 );
+	}
+}
+
+#[cfg(test)] mod peak_density
+{
+	use super::*;
+
+	#[test] fn full()
+	{
+		let cwd = Crossword::from([
+			['X', 'X', 'X', 'X', 'X', 'X', 'X'],
+			['X', 'X', 'X', 'X', 'X', 'X', 'X'],
+			['X', 'X', 'X', 'X', 'X', 'X', 'X'],
+			['X', 'X', 'X', 'X', 'X', 'X', 'X'],
+			['X', 'X', 'X', 'X', 'X', 'X', 'X'],
+			['X', 'X', 'X', 'X', 'X', 'X', 'X'],
+			['X', 'X', 'X', 'X', 'X', 'X', 'X'],
+		]);
+		for r in 0..=3 {
+			assert_eq!( cwd.peak_density(r), 1.0 );
+		}
+		
+		let cwd = Crossword::from([
+			[' ', ' ', ' ', 'X', 'X', 'X', 'X'],
+			[' ', ' ', ' ', 'X', ' ', ' ', 'X'],
+			[' ', ' ', ' ', 'X', ' ', ' ', 'X'],
+			['X', 'X', 'X', 'X', 'X', 'X', 'X'],
+			['X', 'X', 'X', 'X', ' ', ' ', ' '],
+			['X', 'X', 'X', 'X', ' ', ' ', ' '],
+			['X', 'X', 'X', 'X', ' ', ' ', ' '],
+		]);
+		assert_eq!( cwd.peak_density(1), 1.0 );
+	}
+
+	#[test] fn sparse()
+	{
+		let cwd = Crossword::from([
+			[' ', ' ', ' ', 'X', 'X', 'X', 'X'],
+			[' ', ' ', ' ', 'X', ' ', ' ', 'X'],
+			[' ', ' ', ' ', 'X', ' ', ' ', 'X'],
+			['X', 'X', 'X', 'X', 'X', 'X', 'X'],
+			['X', 'X', 'X', 'X', ' ', ' ', ' '],
+			['X', 'X', 'X', 'X', ' ', ' ', ' '],
+			['X', 'X', 'X', 'X', ' ', ' ', ' '],
+		]);
+		assert_eq!( cwd.peak_density(2), 18.0 / 25.0 );
+	}
+}
+
+#[cfg(test)] mod tidiness
+{
+	use super::*;
+	
+	#[test] fn full()
+	{
+		let cwd = Crossword::from([
+			['X', 'X', 'X'],
+			['X', ' ', 'X'],
+			['X', 'X', 'X'],
+		]);
+		assert_eq!( cwd.tidiness(), 1.0 );
+		
+		let cwd = Crossword::from([
+			['X', 'X', 'X'],
+			['X', 'X', 'X'],
+			['X', 'X', 'X'],
+		]);
+		assert_eq!( cwd.tidiness(), 1.0 );
+	}
+
+	#[test] fn sparse()
+	{
+		let cwd = Crossword::from([
+			['X', ' ', 'X', ' ', 'X'],
+			[' ', ' ', ' ', ' ', ' '],
+			['X', ' ', ' ', ' ', 'X'],
+			[' ', ' ', ' ', ' ', ' '],
+			['X', ' ', 'X', ' ', 'X'],
+		]);
+		assert_eq!( cwd.tidiness(), (8 + 4) as f32 / (8 + 4*3) as f32 );
+	}
+
+	#[test] fn corners_only()
+	{
+		let cwd = Crossword::from([
+			['X', ' ', 'X'],
+			[' ', ' ', ' '],
+			['X', ' ', 'X'],
+		]);
+		assert_eq!( cwd.tidiness(), 8.0 / (8 + 4*1) as f32 );
+
+		let cwd = Crossword::from([
+			['X', ' ', ' ', ' ', 'X'],
+			[' ', ' ', ' ', ' ', ' '],
+			[' ', ' ', ' ', ' ', ' '],
+			[' ', ' ', ' ', ' ', ' '],
+			['X', ' ', ' ', ' ', 'X'],
+		]);
+		assert_eq!( cwd.tidiness(), 8.0 / (8 + 4*3) as f32 );
+	}
+}
+
 #[cfg(test)] mod count_loops
 {
 	use super::*;
