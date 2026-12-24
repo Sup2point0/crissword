@@ -28,14 +28,18 @@ pub struct Explorer<'s>
 
 	/// A much larger pool of words from which to choose the most suitable.
 	pub optionals: Vec<Str<'s>>,
-	// TODO migrate to used set (since we anticipate `optionals` being huge)
 
-	/// Words that we failed to fit into the crossword, to retry at some point.
+	/// Target words that we failed to fit into the crossword, to retry at some point.
 	/// 
-	/// These words are flushed and reinserted into `.targets` and `.optionals`whenever we successfully insert a word, since that can open up opportunities again to insert words that previously failed.
+	/// These words are flushed and reinserted into [`Self::targets`] whenever we successfully insert a word, since that can open up opportunities again to insert words that previously failed.
 	/// 
-	/// This is a FI-LO stack in descending order of optimality, so that when we restore the words the best ones come last (at the end of `.targets` or `.explorers`).
-	pub failed: Vec<(Str<'s>, WordPriority)>,
+	/// This is a FI-LO stack in descending order of optimality, so that when we restore the words the best ones come last.
+	pub failed_targets: Vec<Str<'s>>,
+
+	/// Optional words that we failed to fit into the crossword, to retry at some point.
+	/// 
+	/// See [`Self::failed_targets`] for details.
+	pub failed_optionals: Vec<Str<'s>>,
 
 	/// What strategy are we using for picking the next word to insert?
 	pub strategies: ExploreStrategy,
@@ -65,8 +69,10 @@ impl<'s> Explorer<'s>
 
 		let mut explorer = Self {
 			crossword: Crossword::with_size(max_width, max_height),
-			targets, optionals,
-			failed: vec![],
+			targets,
+			optionals,
+			failed_targets: vec![],
+			failed_optionals: vec![],
 			strategies,
 			stats,
 		};
@@ -119,56 +125,56 @@ impl<'s> Explorer<'s>
 		// out.push(self);
 	}
 
-	/// Explore every way of adding `target` to `self.crossword`, accumulating the results into `out`.
+	/// Explore every way of adding `word` to `self.crossword`, accumulating the results into `out`.
 	/// 
 	/// Errors if the word could not be added.
 	fn try_add_word(&mut self,
-		target: Str<'s>,
+		word: Str<'s>,
 		priority: WordPriority,
 		out: &mut Vec<Self>,
 	)
 	{
-		/* Did we manage to find a way of fitting `target`? */
+		/// Did we manage to find a way of fitting `word`?
 		let mut did_fit = false;
 
-		// TODO(minor) optimise to avoid dropping original `explorer`
 		let cwd = &self.crossword;
 
-		for word in cwd.words().collect_vec()
+		for existing in cwd.words().collect_vec()
 		{
-			for (i, j) in Crossword::find_intersections(&word.answer, target)
+			for (i, j) in Crossword::find_intersections(&existing.answer, word)
 			{
 				/* Calculate where we should start from, to intersect with this word */
 				let x: isize;
 				let y: isize;
-				match word.direction {
-					ACROSS => { x = word.x + i as isize; y = word.y - j as isize; }
-					DOWN   => { x = word.x - j as isize; y = word.y + i as isize; }
+				match existing.direction {
+					ACROSS => { x = existing.x + i as isize; y = existing.y - j as isize; }
+					DOWN   => { x = existing.x - j as isize; y = existing.y + i as isize; }
 				}
 				
-				let direction = word.direction.flip();
+				let direction = existing.direction.flip();
 
-				if let Ok(..) = cwd.check_can_insert_word((x, y), direction, target)
+				if let Ok(..) = cwd.check_can_insert_word((x, y), direction, word)
 				{
 					/* We successfully fit a word! */
 					if !did_fit {
+						/* NOTE: We only want to flush `failed` once inside this function, which we do on the first assignment to `did_fit`. */
 						did_fit = true;
 
-						/* Flush `.failed` to retry those words */
-						/* NOTE: We only want to flush `failed` once inside this function, which we do on the first assignment to `did_fit`. */
-						/* NOTE: `.failed` is in descending order of optimality, so reversing we reinsert the best words last. */
-						for (answer, priority) in self.failed.drain(..).rev() {
-							match priority {
-								WordPriority::TARGET => self.targets.push(answer),
-								WordPriority::OPTIONAL => self.optionals.push(answer),
-							}
+						/* Flush failed words to retry them */
+						
+						/* NOTE: `.failed_*` are in descending order of optimality, so reversing means we reinsert the best words last. */
+						for target in self.failed_targets.drain(..).rev() {
+							self.targets.push(target);
+						}
+						for optional in self.failed_optionals.drain(..).rev() {
+							self.optionals.push(optional);
 						}
 					}
 
 					self.stats.branches_started.fetch_add(1, Ordering::Relaxed);
 
 					let mut branch = self.clone();
-					branch.crossword.unchecked_insert_word((x, y), direction, target);
+					branch.crossword.unchecked_insert_word((x, y), direction, word);
 					branch.step(out);
 				}
 			}
@@ -176,7 +182,10 @@ impl<'s> Explorer<'s>
 
 		/* This word couldn’t go anywhere, retry it later */
 		if !did_fit {
-			self.failed.push((target, priority))
+			match priority {
+				WordPriority::TARGET   => self.failed_targets.push(word),
+				WordPriority::OPTIONAL => self.failed_targets.push(word),
+			}
 		}
 	}
 }
