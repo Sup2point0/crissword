@@ -1,4 +1,3 @@
-use super::*;
 use crate::*;
 
 
@@ -17,11 +16,11 @@ impl InitStrategy
 
 
 	/// Apply this strategy to initialise `crossword` with a few words from `words`.
-	pub fn initialise_crossword(&self, explorer: &mut Explorer)
+	pub fn initialise_crossword(self, explorer: Explorer) -> Vec<Explorer>
 	{
 		match self
 		{
-			Self::PLUS => plus(explorer),
+			Self::PLUS => Self::plus(explorer),
 		}
 	}
 }

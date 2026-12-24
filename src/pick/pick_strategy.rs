@@ -1,4 +1,3 @@
-use super::*;
 use crate::*;
 
 
@@ -32,9 +31,9 @@ impl PickStrategy
 	{
 		match self
 		{
-			Self::LONGEST => longest(explorer),
-			Self::SHORTEST => shortest(explorer),
-			Self::INTERSECT => best_intersect(explorer),
+			Self::LONGEST => Self::longest(explorer),
+			Self::SHORTEST => Self::shortest(explorer),
+			Self::INTERSECT => Self::best_intersect(explorer),
 		}
 	}
 }

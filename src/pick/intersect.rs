@@ -1,7 +1,10 @@
 use crate::*;
 
 
-pub fn best_intersect<'s>(explorer: &mut Explorer<'s>) -> Option<(Str<'s>, WordPriority)>
+impl PickStrategy
 {
-	todo!()
+	pub(super) fn best_intersect<'s>(_explorer: &mut Explorer<'s>) -> Option<(Str<'s>, WordPriority)>
+	{
+		todo!()
+	}
 }

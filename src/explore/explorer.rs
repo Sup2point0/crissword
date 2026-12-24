@@ -17,6 +17,8 @@ pub enum WordPriority
 }
 
 /// One branch of exploration for creating a crossword.
+/// 
+/// Though fairly large, we do and should `.clone()` this structure – it’s how we explore different branches in isolation.
 #[derive(Clone, Debug)]
 pub struct Explorer<'s>
 {
@@ -70,7 +72,7 @@ impl<'s> Explorer<'s>
 	{
 		let mut out = vec![];
 
-		let mut explorer = Self {
+		let base = Self {
 			crossword: Crossword::with_size(max_width, max_height),
 			target_count: targets.len(),
 			targets,
@@ -81,10 +83,9 @@ impl<'s> Explorer<'s>
 			stats,
 		};
 
-		let init_strategy = explorer.strategies.init;
-		init_strategy.initialise_crossword(&mut explorer);
-		
-		explorer.step(&mut out);
+		for explorer in base.strategies.init.initialise_crossword(base) {
+			explorer.step(&mut out);
+		}		
 
 		out
 	}
