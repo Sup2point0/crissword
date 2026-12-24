@@ -46,7 +46,7 @@ pub struct Explorer<'s>
 
 impl<'s> Explorer<'s>
 {
-	pub const MAX_FAILURES: u8 = 16;
+	pub const MAX_FAILURES: u8 = 8;
 
 
 	/// Run the explorer to find ways of adding words from `targets` and `optionals` to `crossword`.
@@ -108,12 +108,11 @@ impl<'s> Explorer<'s>
 
 		if score > *data {
 			*data = score;
-
 			std::mem::drop(data);
 			
 			println!(
-				"{}\nSize: {YELLOW}{}×{}{GREY} · {WHITE}Scored: {YELLOW}{score}{GREY} · {WHITE}Strategies: {CYAN}{:?}{WHITE}\n",
-				self.crossword, self.crossword.width(), self.crossword.height(), self.strategies,
+				"{}\nSize: {CYAN}{}×{}{GREY} · {WHITE}Words Left: {CYAN}{}{GREY} · {WHITE}Strategies: {CYAN}{:?}{WHITE}\n",
+				self.crossword, self.crossword.width(), self.crossword.height(), self.targets.len(), self.strategies,
 			);
 		}
 		

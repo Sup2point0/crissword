@@ -12,7 +12,7 @@ use std::sync::atomic::{ AtomicBool, Ordering };
 use std::fs;
 use std::path::{ PathBuf };
 use std::thread;
-use std::time::{ Duration };
+use std::time::{ Duration, Instant };
 
 
 #[derive(clap::Parser)]
@@ -86,14 +86,13 @@ fn exec() -> Result<(), &'static str>
 		}
 	}
 
-	let stats = Arc::new(ExplorerStats::new());
+	let stats = Arc::new(ExplorerStats::start(Instant::now()));
 	let done = Arc::new(AtomicBool::new(false));
 
 	let stats2 = Arc::clone(&stats);
 	let done2 = Arc::clone(&done);
 
-	let monitor = thread::spawn(move ||
-	{
+	let monitor = thread::spawn(move || {
 		/* Don’t disrupt the initial burst of high scores. */
 		thread::sleep(Duration::from_secs(3));
 
@@ -124,7 +123,7 @@ fn exec() -> Result<(), &'static str>
 				borrow(&optionals),
 				ExploreStrategy {
 					init, pick,
-					score: ScoreStrategy::LOOP_DENSITY,
+					score: ScoreStrategy::HYBRID,
 				},
 				&stats,
 			)
@@ -132,10 +131,7 @@ fn exec() -> Result<(), &'static str>
 		.collect::<Vec<Vec<Explorer>>>();
 
 	done.store(true, Ordering::Relaxed);
-
 	monitor.join().unwrap();
-
-	println!("{stats}");
 
 	Ok(())
 }

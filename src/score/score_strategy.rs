@@ -7,7 +7,6 @@ use crate::*;
 pub enum ScoreStrategy
 {
 	LOOP_DENSITY,
-
 	HYBRID,
 }
 
