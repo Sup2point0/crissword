@@ -77,10 +77,8 @@ impl<'s> Explorer<'s>
 			stats,
 		};
 
-		explorer.strategies.init.initialise_crossword(
-			&mut explorer.crossword,
-			&mut explorer.targets
-		);
+		let init_strategy = explorer.strategies.init;
+		init_strategy.initialise_crossword(&mut explorer);
 		
 		explorer.step(&mut out);
 
@@ -107,7 +105,7 @@ impl<'s> Explorer<'s>
 		/* Explorer has finished, this is the crossword it ended up with! */
 		self.stats.branches_done.fetch_add(1, Ordering::Relaxed);
 
-		let score = self.strategies.score.evaluate(&self.crossword);
+		let score = self.strategies.score.evaluate(&self);
 
 		/* Atomically update high score */
 		let mut data = self.stats.high_score.lock().unwrap();

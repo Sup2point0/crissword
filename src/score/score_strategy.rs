@@ -12,12 +12,12 @@ pub enum ScoreStrategy
 
 impl ScoreStrategy
 {
-	pub fn evaluate(self, crossword: &Crossword) -> f32
+	pub fn evaluate(self, explorer: &Explorer) -> f32
 	{
 		match self
 		{
-			Self::LOOP_DENSITY => crossword.loop_density(),
-			Self::HYBRID => hybrid(crossword),
+			Self::LOOP_DENSITY => explorer.crossword.loop_density(),
+			Self::HYBRID => hybrid(explorer),
 		}
 	}
 }

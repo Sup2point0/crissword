@@ -1,8 +1,10 @@
 use crate::*;
 
 
-pub fn hybrid(cwd: &Crossword) -> f32
+pub fn hybrid(explorer: &Explorer) -> f32
 {
+	let cwd = &explorer.crossword;
+
 	(
 		100.0 * (
 			0.0

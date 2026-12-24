@@ -2,17 +2,17 @@ use crate::*;
 
 
 /// Initialise a crossword by inserting the first 2 words from `words` in a ‘+’ formation.
-pub fn plus(cwd: &mut Crossword, words: &mut Vec<Str>)
+pub fn plus(exp: &mut Explorer)
 {
-	let Some(first) = words.pop() else { return };
+	let Some(first) = exp.targets.pop() else { return };
 
-	cwd.try_insert_word((0, 0), ACROSS, &first).unwrap();
+	exp.crossword.try_insert_word((0, 0), ACROSS, &first).unwrap();
 
-	for word in words {
+	for word in &exp.targets {
 		if let Some(&(i, j)) = Crossword::find_intersections(&first, &*word).first() {
 			let x = 0 + i as isize;
 			let y = 0 - j as isize;
-			cwd.try_insert_word((x, y), DOWN, word).unwrap();
+			exp.crossword.try_insert_word((x, y), DOWN, word).unwrap();
 			break;
 		}
 	}
