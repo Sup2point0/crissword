@@ -81,6 +81,37 @@ impl Crossword
 	}
 }
 
+/// Intersections
+impl Crossword
+{
+	/// Count the number of intersections in the crossword.
+	pub fn count_intersections(&self) -> usize
+	{
+		let mut observed = 0;
+
+		for &(x, y) in self.cells.keys()
+		{
+			let left  = self.contains(x - 1, y);
+			let right = self.contains(x + 1, y);
+			let above = self.contains(x, y - 1);
+			let below = self.contains(x, y + 1);
+
+			if
+				/* Cells with 4 cardinal neighbours are an intersection */
+				left && right && above && below
+
+				/* Cells with perpendicular neighbours are also an intersection */
+			|| left && above || right && above
+			|| left && below || right && below
+			{
+				observed += 1
+			}
+		}
+
+		observed
+	}
+}
+
 /// Loops
 impl Crossword
 {
@@ -396,6 +427,31 @@ impl Crossword
 	}
 }
 
+#[cfg(test)] mod count_intersections
+{
+	use super::*;
+
+	#[test] fn one()
+	{
+		let cwd = Crossword::from([
+			[' ', 'E', ' '],
+			['E', 'X', 'A'],
+			[' ', 'A', ' '],
+		]);
+		assert_eq!( cwd.count_intersections(), 1 );
+	}
+
+	#[test] fn four()
+	{
+		let cwd = Crossword::from([
+			['E', 'X', 'A'],
+			['X', ' ', 'X'],
+			['A', 'X', 'E'],
+		]);
+		assert_eq!( cwd.count_intersections(), 4 );
+	}
+}
+
 #[cfg(test)] mod count_loops
 {
 	use super::*;
@@ -412,8 +468,6 @@ impl Crossword
 		assert_ok!( cwd.try_insert_word((0, 0), DOWN,   w!("top")) );
 		assert_ok!( cwd.try_insert_word((0, 2), ACROSS, w!("pot")) );
 		assert_ok!( cwd.try_insert_word((2, 0), DOWN,   w!("pot")) );
-		println!("{cwd}");
-
 		assert_eq!( cwd.count_loops(), 1 );
 	}
 
