@@ -68,9 +68,9 @@ impl<'s> Explorer<'s>
 		optionals: Vec<Str<'s>>,
 		strategies: ExploreStrategy,
 		stats: &'s ExplorerStats,
-	) -> Vec<Explorer<'s>>
+	) -> ExplorerResults<'s>
 	{
-		let mut out = vec![];
+		let mut out = ExplorerResults::new();
 
 		let base = Self {
 			crossword: Crossword::with_size(max_width, max_height),
@@ -91,7 +91,7 @@ impl<'s> Explorer<'s>
 	}
 
 	/// Run one iteration of `explorer`, accumulating the result into `out` if finished.
-	fn step(mut self, out: &mut Vec<Self>)
+	fn step(mut self, out: &mut ExplorerResults<'s>)
 	{
 		/* NOTE: Need to copy strategy to avoid borrow clashes */
 		let strategy = self.strategies.pick;
@@ -125,7 +125,7 @@ impl<'s> Explorer<'s>
 			);
 		}
 		
-		// out.push(self);
+		out.push(self);
 	}
 
 	/// Explore every way of adding `word` to `self.crossword`, accumulating the results into `out`.
@@ -134,7 +134,7 @@ impl<'s> Explorer<'s>
 	fn try_add_word(&mut self,
 		word: Str<'s>,
 		priority: WordPriority,
-		out: &mut Vec<Self>,
+		out: &mut ExplorerResults<'s>
 	)
 	{
 		/// Did we manage to find a way of fitting `word`?

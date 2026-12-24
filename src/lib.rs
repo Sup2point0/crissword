@@ -13,7 +13,7 @@ pub use crossword::{ Crossword, Word, Direction, ACROSS, DOWN };
 
 /// # Crossword creation
 pub mod explore;
-pub use explore::{ Explorer, ExploreStrategy, WordPriority, ExplorerStats };
+pub use explore::{ Explorer, ExploreStrategy, WordPriority, ExplorerStats, ExplorerResults };
 
 
 /// # Initialisation strategies

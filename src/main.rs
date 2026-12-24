@@ -132,7 +132,7 @@ fn exec() -> Result<(), &'static str>
 				&stats,
 			)
 		})
-		.collect::<Vec<Vec<Explorer>>>();
+		.collect::<Vec<ExplorerResults>>();
 
 	done.store(true, Ordering::Relaxed);
 	monitor.join().unwrap();
