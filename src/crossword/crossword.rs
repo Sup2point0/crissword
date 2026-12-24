@@ -82,6 +82,11 @@ impl Crossword
 		self.cells.get(&(x, y)).copied()
 	}
 
+	pub fn contains(&self, x: isize, y: isize) -> bool
+	{
+		self.cells.contains_key(&(x, y))
+	}
+
 	pub fn words(&self) -> impl Iterator<Item = &Word>
 	{
 		self.words.iter()

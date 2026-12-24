@@ -41,7 +41,7 @@ impl Crossword
 
 			for dx in -radius..=radius {
 			for dy in -radius..=radius {
-				if let Some(..) = self.get(x + dx, y + dy) {
+				if self.contains(x + dx, y + dy) {
 					occupied += 1;
 				}
 			}
@@ -69,12 +69,12 @@ impl Crossword
 
 		// double counting corners
 		for x in self.x_min..=self.x_max {
-			if let Some(..) = self.get(x, self.y_min) { occupied += 1 }
-			if let Some(..) = self.get(x, self.y_max) { occupied += 1 }
+			if self.contains(x, self.y_min) { occupied += 1 }
+			if self.contains(x, self.y_max) { occupied += 1 }
 		}
 		for y in self.y_min..=self.y_max {
-			if let Some(..) = self.get(self.x_min, y) { occupied += 1 }
-			if let Some(..) = self.get(self.x_max, y) { occupied += 1 }
+			if self.contains(self.x_min, y) { occupied += 1 }
+			if self.contains(self.x_max, y) { occupied += 1 }
 		}
 
 		occupied as f32 / total as f32
@@ -101,7 +101,7 @@ impl Crossword
 		for y in self.y_min..=self.y_max
 		{
 			/* We’re only checking empty cells */
-			if let Some(..) = self.get(x, y) { continue }
+			if self.contains(x, y) { continue }
 
 			/* If we can’t escape the crossword from a cell, then it must be inside a closed loop! */
 			if !self.can_escape(x, y, &mut memo) {
@@ -128,7 +128,7 @@ impl Crossword
 		for y in self.y_min..=self.y_max
 		{
 			/* We’re only checking empty cells */
-			if let Some(..) = self.get(x, y) { continue }
+			if self.contains(x, y) { continue }
 
 			/* If we can’t escape the crossword from a cell, then it must be inside a closed loop! */
 			if !self.can_escape(x, y, &mut memo) {
@@ -142,10 +142,10 @@ impl Crossword
 
 		for (x, y) in loops {
 			let mut walls = 0;
-			if let Some(..) = self.get(x - 1, y) { walls += 1 }
-			if let Some(..) = self.get(x + 1, y) { walls += 1 }
-			if let Some(..) = self.get(x, y - 1) { walls += 1 }
-			if let Some(..) = self.get(x, y + 1) { walls += 1 }
+			if self.contains(x - 1, y) { walls += 1 }
+			if self.contains(x + 1, y) { walls += 1 }
+			if self.contains(x, y - 1) { walls += 1 }
+			if self.contains(x, y + 1) { walls += 1 }
 
 			match walls {
 				4 => { score += 1.0 }  // 1×1 loop, fantastic!
@@ -194,7 +194,7 @@ impl Crossword
 		}
 
 		/* If we hit a wall, this direction can’t escape the crossword. */
-		if let Some(..) = self.get(x, y) {
+		if self.contains(x, y) {
 			memo.insert((x, y), false);
 			return false
 		}
