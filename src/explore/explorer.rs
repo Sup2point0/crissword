@@ -44,6 +44,9 @@ pub struct Explorer<'s>
 	/// What strategy are we using for picking the next word to insert?
 	pub strategies: ExploreStrategy,
 
+	/// How many target words did we originally have?
+	pub target_count: usize,
+
 	pub stats: &'s ExplorerStats,
 }
 
@@ -69,6 +72,7 @@ impl<'s> Explorer<'s>
 
 		let mut explorer = Self {
 			crossword: Crossword::with_size(max_width, max_height),
+			target_count: targets.len(),
 			targets,
 			optionals,
 			failed_targets: vec![],

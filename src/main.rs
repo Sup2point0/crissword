@@ -106,9 +106,7 @@ fn exec() -> Result<(), &'static str>
 	});
 
 	/* We try every different possible combination of size and strategies. It’s... a lot, but the best crosswords are often hidden! */
-	type Branch = (usize, usize, InitStrategy, PickStrategy);
-
-	let branches: Vec<Branch> =
+	let branches: Vec<(usize, usize, InitStrategy, PickStrategy)> =
 		iproduct!(
 			min_width..=max_width,
 			min_height..=max_height,
@@ -129,7 +127,7 @@ fn exec() -> Result<(), &'static str>
 				borrow(&optionals),
 				ExploreStrategy {
 					init, pick,
-					score: ScoreStrategy::HYBRID,
+					score: ScoreStrategy::INTERSECTIONS,
 				},
 				&stats,
 			)
