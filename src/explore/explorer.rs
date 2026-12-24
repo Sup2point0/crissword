@@ -115,7 +115,7 @@ impl<'s> Explorer<'s>
 			std::mem::drop(data);
 			
 			println!(
-				"{}\nSize: {CYAN}{}×{}{GREY} · {WHITE}Words Left: {CYAN}{}{GREY} · {WHITE}Strategies: {CYAN}{:?}{WHITE}\n",
+				"{}\nScore: {CYAN}{score}{GREY} · {WHITE}Size: {CYAN}{}×{}{GREY} · {WHITE}Words Left: {CYAN}{}{GREY} · {WHITE}Strategies: {CYAN}{:?}{WHITE}\n",
 				self.crossword, self.crossword.width(), self.crossword.height(), self.targets.len(), self.strategies,
 			);
 		}

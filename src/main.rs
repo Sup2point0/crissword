@@ -1,3 +1,5 @@
+#![allow(unused_doc_comments)]
+
 use crissword::explore::ExplorerStats;
 use crissword::*;
 
@@ -92,6 +94,7 @@ fn exec() -> Result<(), &'static str>
 	let stats2 = Arc::clone(&stats);
 	let done2 = Arc::clone(&done);
 
+	/// This thread just prints diagnostics while the worker threads compute.
 	let monitor = thread::spawn(move || {
 		/* Don’t disrupt the initial burst of high scores. */
 		thread::sleep(Duration::from_secs(3));
@@ -102,6 +105,7 @@ fn exec() -> Result<(), &'static str>
 		}
 	});
 
+	/* We try every different possible combination of size and strategies. It’s... a lot, but the best crosswords are often hidden! */
 	type Branch = (usize, usize, InitStrategy, PickStrategy);
 
 	let branches: Vec<Branch> =
@@ -115,6 +119,8 @@ fn exec() -> Result<(), &'static str>
 	branches
 		.into_par_iter()
 		.map(|(width, height, init, pick)| {
+			println!("{CYAN}Starting {width}×{height}, initialising with {init:?}, picking with {pick:?}{WHITE}");
+
 			Explorer::explore(
 				width,
 				height,

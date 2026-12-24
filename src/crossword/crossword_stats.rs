@@ -150,7 +150,7 @@ impl Crossword
 			match walls {
 				4 => { score += 1.0 }  // 1×1 loop, fantastic!
 				3 => { score += 0.4 }  // ┌─┐ shape, pretty good.
-				2 => { score += 0.1 }  // | | corridor, not too shabby. (we anticipate a lot of these)
+				2 => { score += 0.05 }  // | | corridor, not too shabby. (we anticipate a lot of these)
 				_ => {}
 			}
 		}
