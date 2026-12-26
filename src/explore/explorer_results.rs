@@ -6,41 +6,48 @@ use parking_lot;
 use std::collections::{ BinaryHeap };
 
 
+pub type ExplorerResults<'s> = BoundedMinHeap<Explorer<'s>>;
+
+
 #[derive(Clone, Debug)]
-struct HeapEntry<'s>
+struct MinHeapEntry<T>
 {
-	explorer: Explorer<'s>,
+	value: T,
 	score: f32,
 }
 
-impl PartialEq for HeapEntry<'_> {
+impl<T> PartialEq for MinHeapEntry<T> {
 	fn eq(&self, other: &Self) -> bool {
 		self.score == other.score
 	}
 }
-impl Eq for HeapEntry<'_> {}
+impl<T> Eq for MinHeapEntry<T> {}
 
-impl PartialOrd for HeapEntry<'_> {
+/* NOTE: These implement the partial and total order _in reverse_, so that the max heap becomes a min heap. */
+impl<T> PartialOrd for MinHeapEntry<T> {
 	fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
 		other.score.partial_cmp(&self.score)
 	}
 }
-impl Ord for HeapEntry<'_> {
+impl<T> Ord for MinHeapEntry<T> {
 	fn cmp(&self, other: &Self) -> std::cmp::Ordering {
 		other.score.partial_cmp(&self.score).expect("should always be safe")
 	}
 }
 
 
-/// Aggregated results from multiple [`Explorer`]s.
+
+/// A min heap with a fixed maximum size.
+/// 
+/// This uses interior mutability via [`parking_lot::RwLock`] so that it can be shared between threads.
 #[derive(Debug)]
-pub struct ExplorerResults<'s>
+pub struct BoundedMinHeap<T>
 {
 	limit: usize,
-	data: parking_lot::RwLock<BinaryHeap<HeapEntry<'s>>>,
+	data: parking_lot::RwLock<BinaryHeap<MinHeapEntry<T>>>,
 }
 
-impl<'s> ExplorerResults<'s>
+impl<T> BoundedMinHeap<T>
 {
 	pub fn with_limit(limit: usize) -> Self
 	{
@@ -50,11 +57,8 @@ impl<'s> ExplorerResults<'s>
 		}
 	}
 
-	pub fn push(&self, explorer: Explorer<'s>)
+	pub fn push(&self, value: T, score: f32)
 	{
-		let score = explorer.strategies.score.evaluate(&explorer);
-		let entry = HeapEntry { explorer, score };
-
 		/* Read non-exclusively first to check if we need to push. */
 		'read: {
 			let data = self.data.read();
@@ -65,7 +69,8 @@ impl<'s> ExplorerResults<'s>
 			}
 
 			if let Some(existing) = data.peek() {
-				if *existing > entry {
+				if existing.score > score {
+					/* Not a high scorer, no need to acquire write lock and push */
 					return
 				}
 			}
@@ -76,30 +81,34 @@ impl<'s> ExplorerResults<'s>
 
 		if let Some(existing) = data.peek() {
 			/* NOTE: We should check again, because in between the read lock and write lock another thread may have mutated the heap! */
-			if *existing > entry {
+			if existing.score > score {
 				return
 			}
 
 			if data.len() == self.limit {
 				data.pop();
 			}
-
-			data.push(entry);
 		}
+
+		data.push(MinHeapEntry { value, score });
+
+		/*
+			The 2-pass makes writes more expensive, but since the majority of writes _would_ fail, turning them into reads first means we can reduce contention over the writer lock.
+		*/
 	}
 }
 
-impl<'s> IntoIterator for ExplorerResults<'s>
+impl<T> IntoIterator for BoundedMinHeap<T>
 {
-	type Item = Explorer<'s>;
-	type IntoIter = std::vec::IntoIter<Explorer<'s>>;
+	type Item = T;
+	type IntoIter = std::vec::IntoIter<T>;
 
 	fn into_iter(self) -> Self::IntoIter
 	{
 		self.data
 			.into_inner()
 			.into_iter()
-			.map(|e| e.explorer)
+			.map(|e| e.value)
 			.collect_vec()
 			.into_iter()
 	}
@@ -112,6 +121,18 @@ impl<'s> IntoIterator for ExplorerResults<'s>
 
 	#[test] fn one_thread()
 	{
-		let results = ExplorerResults::with_limit(1);
+		let results = BoundedMinHeap::with_limit(1);
+		results.push('x', 1.0);
+		assert_eq!( results.into_iter().next(), Some('x') );
+		
+		let results = BoundedMinHeap::with_limit(1);
+		results.push('x', 1.0);
+		results.push('y', 0.0);
+		assert_eq!( results.into_iter().next(), Some('x') );
+		
+		let results = BoundedMinHeap::with_limit(1);
+		results.push('y', 0.0);
+		results.push('x', 1.0);
+		assert_eq!( results.into_iter().next(), Some('x') );
 	}
 }

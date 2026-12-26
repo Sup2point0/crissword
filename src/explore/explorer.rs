@@ -122,7 +122,7 @@ impl<'s> Explorer<'s>
 			);
 		}
 		
-		out.push(self);
+		out.push(self, score);
 	}
 
 	/// Explore every way of adding `word` to `self.crossword`, accumulating the results into `out`.
