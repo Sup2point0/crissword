@@ -1,6 +1,7 @@
 use crate::*;
 
 use itertools::Itertools;
+use parking_lot;
 
 use std::collections::{ BinaryHeap };
 
@@ -32,36 +33,58 @@ impl Ord for HeapEntry<'_> {
 
 
 /// Aggregated results from multiple [`Explorer`]s.
-#[derive(Clone, Default, Debug)]
+#[derive(Debug)]
 pub struct ExplorerResults<'s>
 {
-	data: BinaryHeap<HeapEntry<'s>>,
+	limit: usize,
+	data: parking_lot::RwLock<BinaryHeap<HeapEntry<'s>>>,
 }
 
 impl<'s> ExplorerResults<'s>
 {
-	pub fn new() -> Self
+	pub fn with_limit(limit: usize) -> Self
 	{
-		Default::default()
+		Self {
+			limit,
+			data: parking_lot::RwLock::new(BinaryHeap::new())
+		}
 	}
 
-	pub fn len(&self) -> usize
-	{
-		self.data.len()
-	}
-
-	pub fn push(&mut self, explorer: Explorer<'s>)
+	pub fn push(&self, explorer: Explorer<'s>)
 	{
 		let score = explorer.strategies.score.evaluate(&explorer);
 		let entry = HeapEntry { explorer, score };
 
-		match self.data.peek() {
-			None => self.data.push(entry),
-			Some(existing) if *existing < entry => {
-				self.data.pop();
-				self.data.push(entry);
+		/* Read non-exclusively first to check if we need to push. */
+		'read: {
+			let data = self.data.read();
+
+			/* Not full, should push */
+			if data.len() < self.limit {
+				break 'read;
 			}
-			Some(..) => {}
+
+			if let Some(existing) = data.peek() {
+				if *existing > entry {
+					return
+				}
+			}
+		}
+
+		/* Write exclusively */
+		let mut data = self.data.write();
+
+		if let Some(existing) = data.peek() {
+			/* NOTE: We should check again, because in between the read lock and write lock another thread may have mutated the heap! */
+			if *existing > entry {
+				return
+			}
+
+			if data.len() == self.limit {
+				data.pop();
+			}
+
+			data.push(entry);
 		}
 	}
 }
@@ -73,9 +96,22 @@ impl<'s> IntoIterator for ExplorerResults<'s>
 
 	fn into_iter(self) -> Self::IntoIter
 	{
-		self.data.into_iter()
+		self.data
+			.into_inner()
+			.into_iter()
 			.map(|e| e.explorer)
 			.collect_vec()
 			.into_iter()
+	}
+}
+
+
+#[cfg(test)] mod push
+{
+	use super::*;
+
+	#[test] fn one_thread()
+	{
+		let results = ExplorerResults::with_limit(1);
 	}
 }

@@ -88,6 +88,9 @@ fn exec() -> Result<(), &'static str>
 		}
 	}
 
+	/// Keep the few highest-scoring crosswords we find.
+	let results = ExplorerResults::with_limit(16);
+
 	let stats = Arc::new(ExplorerStats::start(Instant::now()));
 	let done = Arc::new(AtomicBool::new(false));
 
@@ -116,7 +119,7 @@ fn exec() -> Result<(), &'static str>
 
 	branches
 		.into_par_iter()
-		.map(|(width, height, init, pick)| {
+		.for_each(|(width, height, init, pick)| {
 			println!("{CYAN}Starting {width}×{height}, initialising with {init:?}, picking with {pick:?}{WHITE}");
 
 			Explorer::explore(
@@ -130,9 +133,9 @@ fn exec() -> Result<(), &'static str>
 					score: ScoreStrategy::INTERSECTIONS,
 				},
 				&stats,
+				&results,
 			)
-		})
-		.collect::<Vec<ExplorerResults>>();
+		});
 
 	done.store(true, Ordering::Relaxed);
 	monitor.join().unwrap();
