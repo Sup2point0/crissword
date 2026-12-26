@@ -41,6 +41,6 @@ impl ScoreStrategy
 
 	fn extra_intersections(explorer: &Explorer) -> usize
 	{
-		explorer.crossword.count_intersections() + 1 - explorer.target_count
+		1 + explorer.crossword.count_intersections().saturating_sub(explorer.target_count)
 	}
 }
