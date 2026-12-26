@@ -17,7 +17,13 @@ pub const CLEAR: &str = "\r\x1b[2K\r";
 
 #[cfg(test)]
 macro_rules! w {
-	($s:literal) => { &::itertools::Itertools::collect_vec($s.chars()) };
+	($s:literal) => {
+		std::boxed::Box::leak(
+			std::boxed::Box::new(
+				itertools::Itertools::collect_vec($s.chars())
+			)
+		)
+	};
 }
 
 #[cfg(test)]

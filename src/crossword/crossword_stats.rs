@@ -4,7 +4,7 @@ use std::collections::{ HashSet, HashMap };
 
 
 /// Metrics
-impl Crossword
+impl Crossword<'_>
 {
 	pub fn aspect_ratio(&self) -> f32
 	{
@@ -82,7 +82,7 @@ impl Crossword
 }
 
 /// Intersections
-impl Crossword
+impl Crossword<'_>
 {
 	/// Count the number of intersections in the crossword.
 	pub fn count_intersections(&self) -> usize
@@ -113,7 +113,7 @@ impl Crossword
 }
 
 /// Loops
-impl Crossword
+impl Crossword<'_>
 {
 	/// Count the number of closed loops in the crossword.
 	pub fn count_loops(&self) -> usize
@@ -191,7 +191,7 @@ impl Crossword
 }
 
 /// Helpers
-impl Crossword
+impl Crossword<'_>
 {
 	/// Can we escape the crossword from `(x, y)`?
 	/// 
@@ -249,9 +249,6 @@ impl Crossword
 		can_escape
 	}
 }
-
-
-#[cfg(test)] use assertables::{ assert_ok };
 
 
 #[cfg(test)] mod aspect_ratio
@@ -456,53 +453,33 @@ impl Crossword
 {
 	use super::*;
 
-	/*
-		T O P
-		O · O
-		P O T
-	*/
 	#[test] fn one()
 	{
-		let mut cwd = Crossword::new();
-		assert_ok!( cwd.try_insert_word((0, 0), ACROSS, w!("top")) );
-		assert_ok!( cwd.try_insert_word((0, 0), DOWN,   w!("top")) );
-		assert_ok!( cwd.try_insert_word((0, 2), ACROSS, w!("pot")) );
-		assert_ok!( cwd.try_insert_word((2, 0), DOWN,   w!("pot")) );
+		let cwd = Crossword::from([
+			['T', 'O', 'P'],
+			['O', ' ', 'O'],
+			['P', 'O', 'T'],
+		]);
 		assert_eq!( cwd.count_loops(), 1 );
 	}
 
-	/*
-		M A T C H
-		A · · · I
-		P I N E S
-	*/
 	#[test] fn three()
 	{
-		let mut cwd = Crossword::new();
-		assert_ok!( cwd.try_insert_word((0, 0), ACROSS, w!("match")) );
-		assert_ok!( cwd.try_insert_word((0, 2), ACROSS, w!("pines")) );
-		assert_ok!( cwd.try_insert_word((0, 0), DOWN,   w!("map")) );
-		assert_ok!( cwd.try_insert_word((4, 0), DOWN,   w!("his")) );
-		println!("{cwd}");
-
+		let cwd = Crossword::from([
+			['M', 'A', 'T', 'C', 'H'],
+			['A', ' ', ' ', ' ', 'O'],
+			['P', 'I', 'N', 'E', 'S'],
+		]);
 		assert_eq!( cwd.count_loops(), 3 );
 	}
 
-	/*
-		M A T C H
-		A · O · I
-		P I N E S
-	*/
 	#[test] fn two_ones()
 	{
-		let mut cwd = Crossword::new();
-		assert_ok!( cwd.try_insert_word((0, 0), ACROSS, w!("match")) );
-		assert_ok!( cwd.try_insert_word((0, 2), ACROSS, w!("pines")) );
-		assert_ok!( cwd.try_insert_word((0, 0), DOWN,   w!("map")) );
-		assert_ok!( cwd.try_insert_word((2, 0), DOWN,   w!("ton")) );
-		assert_ok!( cwd.try_insert_word((4, 0), DOWN,   w!("his")) );
-		println!("{cwd}");
-
+		let cwd = Crossword::from([
+			['M', 'A', 'T', 'C', 'H'],
+			['A', ' ', 'O', ' ', 'O'],
+			['P', 'I', 'N', 'E', 'S'],
+		]);
 		assert_eq!( cwd.count_loops(), 2 );
 	}
 }
@@ -511,21 +488,15 @@ impl Crossword
 {
 	use super::*;
 
-	/*
-		W A T C H ·
-		· N · O · ·
-		· T E S T S
-		· · · T · ·
-		· · · S · ·
-	*/
 	#[test] fn one()
 	{
-		let mut cwd = Crossword::new();
-		assert_ok!( cwd.try_insert_word((0, 0), ACROSS, w!("watch")) );
-		assert_ok!( cwd.try_insert_word((1, 2), ACROSS, w!("test")) );
-		assert_ok!( cwd.try_insert_word((1, 0), DOWN,   w!("ant")) );
-		assert_ok!( cwd.try_insert_word((3, 0), DOWN,   w!("costs")) );
-		println!("{cwd}");
+		let cwd = Crossword::from([
+			['W', 'A', 'T', 'C', 'H', ' '],
+			[' ', 'N', ' ', 'O', ' ', ' '],
+			[' ', 'T', 'E', 'S', 'T', 'S'],
+			[' ', ' ', ' ', 'T', ' ', ' '],
+			[' ', ' ', ' ', 'S', ' ', ' '],
+		]);
 
 		let loops = [(2, 1)];
 
@@ -545,22 +516,15 @@ impl Crossword
 		}
 	}
 
-	/*
-		D E S T R O Y
-		· · H · · U ·
-		· · A · E T A
-		· · R · · E ·
-		· · P E A R ·
-	*/
 	#[test] fn c_shape()
 	{
-		let mut cwd = Crossword::new();
-		assert_ok!( cwd.try_insert_word((0, 0), ACROSS, w!("destroy")) );
-		assert_ok!( cwd.try_insert_word((4, 2), ACROSS, w!("eta")) );
-		assert_ok!( cwd.try_insert_word((2, 4), ACROSS, w!("pear")) );
-		assert_ok!( cwd.try_insert_word((2, 0), DOWN,   w!("sharp")) );
-		assert_ok!( cwd.try_insert_word((5, 0), DOWN,   w!("outer")) );
-		println!("{cwd}");
+		let cwd = Crossword::from([
+			['D', 'E', 'S', 'T', 'R', 'O', 'Y'],
+			[' ', ' ', 'H', ' ', ' ', 'U', ' '],
+			[' ', ' ', 'A', ' ', 'E', 'T', 'A'],
+			[' ', ' ', 'R', ' ', ' ', 'E', ' '],
+			[' ', ' ', 'P', 'E', 'A', 'R', ' '],
+		]);
 
 		let loops = [(4, 1), (3, 1), (3, 2), (3, 3), (4, 3)];
 

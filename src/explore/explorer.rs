@@ -23,7 +23,7 @@ pub enum WordPriority
 pub struct Explorer<'s>
 {
 	/// This explorer’s working copy of the crossword.
-	pub crossword: Crossword,
+	pub crossword: Crossword<'s>,
 
 	/// Target words to definitely include in the crossword if possible.
 	pub targets: Vec<Str<'s>>,

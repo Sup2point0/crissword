@@ -4,10 +4,10 @@ use std::collections::{ HashMap };
 
 
 #[derive(Clone, Default, Debug)]
-pub struct Crossword
+pub struct Crossword<'s>
 {
 	pub(super) cells: HashMap<XY, char>,
-	pub(super) words: Vec<Word>,
+	pub(super) words: Vec<Word<'s>>,
 
 	pub(super) max_width: usize,
 	pub(super) max_height: usize,
@@ -19,7 +19,7 @@ pub struct Crossword
 }
 
 /// Constructors
-impl Crossword
+impl Crossword<'_>
 {
 	pub fn new() -> Self
 	{
@@ -59,7 +59,7 @@ impl Crossword
 }
 
 /// Accessors
-impl Crossword
+impl Crossword<'_>
 {
 	pub fn width(&self) -> usize
 	{
@@ -75,7 +75,7 @@ impl Crossword
 }
 
 /// Querying
-impl Crossword
+impl<'s> Crossword<'s>
 {
 	pub fn get(&self, x: isize, y: isize) -> Option<char>
 	{
@@ -87,14 +87,14 @@ impl Crossword
 		self.cells.contains_key(&(x, y))
 	}
 
-	pub fn words(&self) -> impl Iterator<Item = &Word>
+	pub fn words(&self) -> impl Iterator<Item = &Word<'s>>
 	{
 		self.words.iter()
 	}
 }
 
 /// Checks
-impl Crossword
+impl<'s> Crossword<'s>
 {
 	fn check_empty(&self, x: isize, y: isize) -> Result<(), String>
 	{
@@ -109,7 +109,7 @@ impl Crossword
 	pub fn check_can_insert_word(&self,
 		at: XY,
 		direction: Direction,
-		answer: impl AsRef<[char]>,
+		answer: Str<'s>,
 	) -> Result<(), String>
 	{
 		let answer = answer.as_ref();
@@ -201,12 +201,12 @@ impl Crossword
 }
 
 /// Mutating
-impl Crossword
+impl<'s> Crossword<'s>
 {
 	pub fn try_insert_word(&mut self,
 		at: XY,
 		direction: Direction,
-		answer: impl AsRef<[char]>,
+		answer: Str<'s>,
 	) -> Result<(), String>
 	{
 		let answer = answer.as_ref();
@@ -224,7 +224,7 @@ impl Crossword
 	pub fn unchecked_insert_word(&mut self,
 		at: XY,
 		direction: Direction,
-		answer: impl AsRef<[char]>,
+		answer: Str<'s>,
 	)
 	{
 		let answer = answer.as_ref();
@@ -242,7 +242,7 @@ impl Crossword
 		}
 
 		self.words.push(Word {
-			answer: answer.to_vec(),
+			answer,
 			x: at.0,
 			y: at.1,
 			direction,
@@ -269,14 +269,14 @@ impl Crossword
 }
 
 /// Helpers
-impl Crossword
+impl<'s> Crossword<'s>
 {
 	/// Find all pairs of characters present in both `left` and `right`.
 	/// 
 	/// Returns an array containing pairs of indices `(i, j)`, where `i` is the index of that character in `left`, and `j` that in `right`.
 	pub fn find_intersections(
-		left: impl AsRef<[char]>,
-		right: impl AsRef<[char]>
+		left: Str<'s>,
+		right: Str<'s>
 	) -> Vec<(usize, usize)>
 	{
 		let left = left.as_ref();
@@ -299,7 +299,7 @@ impl Crossword
 }
 
 /// Conversions
-impl Crossword
+impl Crossword<'_>
 {
 	/// Get a view over the crossword as a 2D vector.
 	pub fn as_grid(&self) -> Vec<Vec<Option<char>>>
@@ -321,7 +321,7 @@ impl Crossword
 }
 
 
-impl std::fmt::Display for Crossword
+impl std::fmt::Display for Crossword<'_>
 {
 	fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result
 	{
@@ -359,9 +359,9 @@ impl std::fmt::Display for Crossword
 	#[test] fn one()
 	{
 		let mut cwd = Crossword::new();
-		assert_ok!( cwd.try_insert_word((0, 0), ACROSS, w!("test")) );
+		assert_ok!( cwd.try_insert_word((0, 0), ACROSS, w!("TEST")) );
 		assert!( !cwd.words.is_empty() );
-		assert_eq!( cwd.words[0].answer, *w!("test") );
+		assert_eq!( cwd.words[0].answer, *w!("TEST") );
 		assert_eq!( cwd.words[0].x, 0 );
 		assert_eq!( cwd.words[0].y, 0 );
 		assert_eq!( cwd.words[0].direction, ACROSS );
@@ -375,73 +375,68 @@ impl std::fmt::Display for Crossword
 	#[test] fn across()
 	{
 		let mut cwd = Crossword::new();
-		assert_ok!( cwd.try_insert_word((0, 0), ACROSS, w!("test")) );
-		assert_eq!( cwd.get(0, 0), Some('t') );
-		assert_eq!( cwd.get(1, 0), Some('e') );
-		assert_eq!( cwd.get(2, 0), Some('s') );
-		assert_eq!( cwd.get(3, 0), Some('t') );
+		assert_ok!( cwd.try_insert_word((0, 0), ACROSS, w!("TEST")) );
+		assert_eq!( cwd.get(0, 0), Some('T') );
+		assert_eq!( cwd.get(1, 0), Some('E') );
+		assert_eq!( cwd.get(2, 0), Some('S') );
+		assert_eq!( cwd.get(3, 0), Some('T') );
 	}
 
 	#[test] fn down()
 	{
 		let mut cwd = Crossword::new();
-		assert_ok!( cwd.try_insert_word((0, 0), DOWN, w!("test")) );
-		assert_eq!( cwd.get(0, 0), Some('t') );
-		assert_eq!( cwd.get(0, 1), Some('e') );
-		assert_eq!( cwd.get(0, 2), Some('s') );
-		assert_eq!( cwd.get(0, 3), Some('t') );
+		assert_ok!( cwd.try_insert_word((0, 0), DOWN, w!("TEST")) );
+		assert_eq!( cwd.get(0, 0), Some('T') );
+		assert_eq!( cwd.get(0, 1), Some('E') );
+		assert_eq!( cwd.get(0, 2), Some('S') );
+		assert_eq!( cwd.get(0, 3), Some('T') );
 	}
 
 	#[test] fn intersect()
 	{
 		let mut cwd = Crossword::new();
-		assert_ok!( cwd.try_insert_word((0, 0), ACROSS, w!("test")) );
-		assert_ok!( cwd.try_insert_word((0, 0), DOWN, w!("test")) );
+		assert_ok!( cwd.try_insert_word((0, 0), ACROSS, w!("TEST")) );
+		assert_ok!( cwd.try_insert_word((0, 0), DOWN, w!("TEST")) );
 
-		assert_eq!( cwd.get(0, 0), Some('t') );
-		assert_eq!( cwd.get(1, 0), Some('e') );
-		assert_eq!( cwd.get(2, 0), Some('s') );
-		assert_eq!( cwd.get(3, 0), Some('t') );
+		assert_eq!( cwd.get(0, 0), Some('T') );
+		assert_eq!( cwd.get(1, 0), Some('E') );
+		assert_eq!( cwd.get(2, 0), Some('S') );
+		assert_eq!( cwd.get(3, 0), Some('T') );
 
-		assert_eq!( cwd.get(0, 0), Some('t') );
-		assert_eq!( cwd.get(0, 1), Some('e') );
-		assert_eq!( cwd.get(0, 2), Some('s') );
-		assert_eq!( cwd.get(0, 3), Some('t') );
+		assert_eq!( cwd.get(0, 0), Some('T') );
+		assert_eq!( cwd.get(0, 1), Some('E') );
+		assert_eq!( cwd.get(0, 2), Some('S') );
+		assert_eq!( cwd.get(0, 3), Some('T') );
 	}
 
-	/*
-		T E S T
-		E     E
-		S     S
-		T E S T
-	*/
 	#[test] fn square()
 	{
-		let mut cwd = Crossword::new();
-		assert_ok!( cwd.try_insert_word((0, 0), ACROSS, w!("test")) );
-		assert_ok!( cwd.try_insert_word((3, 0), DOWN,   w!("test")) );
-		assert_ok!( cwd.try_insert_word((0, 3), ACROSS, w!("test")) );
-		assert_ok!( cwd.try_insert_word((0, 0), DOWN,   w!("test")) );
+		let cwd = Crossword::from([
+			['T', 'E', 'S', 'T'],
+			['E', ' ', ' ', 'E'],
+			['S', ' ', ' ', 'S'],
+			['T', 'E', 'S', 'T'],
+		]);
 
-		assert_eq!( cwd.get(0, 0), Some('t') );
-		assert_eq!( cwd.get(1, 0), Some('e') );
-		assert_eq!( cwd.get(2, 0), Some('s') );
-		assert_eq!( cwd.get(3, 0), Some('t') );
+		assert_eq!( cwd.get(0, 0), Some('T') );
+		assert_eq!( cwd.get(1, 0), Some('E') );
+		assert_eq!( cwd.get(2, 0), Some('S') );
+		assert_eq!( cwd.get(3, 0), Some('T') );
 
-		assert_eq!( cwd.get(3, 0), Some('t') );
-		assert_eq!( cwd.get(3, 1), Some('e') );
-		assert_eq!( cwd.get(3, 2), Some('s') );
-		assert_eq!( cwd.get(3, 3), Some('t') );
+		assert_eq!( cwd.get(3, 0), Some('T') );
+		assert_eq!( cwd.get(3, 1), Some('E') );
+		assert_eq!( cwd.get(3, 2), Some('S') );
+		assert_eq!( cwd.get(3, 3), Some('T') );
 
-		assert_eq!( cwd.get(0, 3), Some('t') );
-		assert_eq!( cwd.get(1, 3), Some('e') );
-		assert_eq!( cwd.get(2, 3), Some('s') );
-		assert_eq!( cwd.get(3, 3), Some('t') );
+		assert_eq!( cwd.get(0, 3), Some('T') );
+		assert_eq!( cwd.get(1, 3), Some('E') );
+		assert_eq!( cwd.get(2, 3), Some('S') );
+		assert_eq!( cwd.get(3, 3), Some('T') );
 
-		assert_eq!( cwd.get(0, 0), Some('t') );
-		assert_eq!( cwd.get(0, 1), Some('e') );
-		assert_eq!( cwd.get(0, 2), Some('s') );
-		assert_eq!( cwd.get(0, 3), Some('t') );
+		assert_eq!( cwd.get(0, 0), Some('T') );
+		assert_eq!( cwd.get(0, 1), Some('E') );
+		assert_eq!( cwd.get(0, 2), Some('S') );
+		assert_eq!( cwd.get(0, 3), Some('T') );
 	}
 }
 
