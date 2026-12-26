@@ -138,10 +138,11 @@ impl<'s> Explorer<'s>
 		let mut did_fit = false;
 
 		let cwd = &self.crossword;
+		let should_cache = priority == WordPriority::TARGET;
 
 		for existing in cwd.words()
 		{
-			for (i, j) in Crossword::find_intersections(&existing.answer, word)
+			for &(i, j) in Crossword::find_intersections(&existing.answer, word, should_cache).iter()
 			{
 				/* Calculate where we should start from, to intersect with this word */
 				let x: isize;

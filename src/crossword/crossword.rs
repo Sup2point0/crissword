@@ -1,6 +1,10 @@
 use crate::*;
 
+use itertools::Itertools;
+use parking_lot;
+
 use std::collections::{ HashMap };
+use std::sync::{ Arc, LazyLock };
 
 
 #[derive(Clone, Default, Debug)]
@@ -268,33 +272,52 @@ impl<'s> Crossword<'s>
 	}
 }
 
+type CacheKey = (Vec<char>, Vec<char>);
+type Intersection = (usize, usize);
+type IntersectionsCache = HashMap<CacheKey, Arc<[Intersection]>>;
+
+static INTERSECTIONS_CACHE: LazyLock<parking_lot::RwLock<IntersectionsCache>>
+	= LazyLock::new(|| parking_lot::RwLock::new(HashMap::new()));
+
 /// Helpers
 impl<'s> Crossword<'s>
 {
 	/// Find all pairs of characters present in both `left` and `right`.
 	/// 
 	/// Returns an array containing pairs of indices `(i, j)`, where `i` is the index of that character in `left`, and `j` that in `right`.
+	/// 
+	/// This function uses a thread-safe global cache to improve performance, since we will be computing intersections on the same word pairs many, many times!
+	/// 
+	/// If `cache` is enabled, this computation will be added to the global cache. For instance, we definitely want to cache pairs of target words (where there aren’t too many possibilities), but not pairs of optional words (since there are too many possibilities).
 	pub fn find_intersections(
 		left: Str<'s>,
-		right: Str<'s>
-	) -> Vec<(usize, usize)>
+		right: Str<'s>,
+		cache: bool,
+	) -> Arc<[Intersection]>
 	{
-		let left = left.as_ref();
 		debug_assert!(left.len() > 0);
-		let right = right.as_ref();
 		debug_assert!(right.len() > 0);
 
-		let mut out = vec![];
+		let cache_key = (left.to_vec(), right.to_vec());
 
-		for (i, c1) in left.iter().enumerate() {
-			for (j, c2) in right.iter().enumerate() {
-				if c1 == c2 {
-					out.push((i, j));
-				}
-			}
+		if let Some(cached) = INTERSECTIONS_CACHE.read().get(&cache_key) {
+			return Arc::clone(cached)
 		}
 
-		out
+		let intersections: Arc::<[Intersection]> =
+			left.iter().enumerate().flat_map(|(i, c1)|
+				right.iter().enumerate().filter_map(move |(j, c2)|
+					(c1 == c2).then_some((i, j))
+				)
+			)
+			.collect_vec()
+			.into();
+
+		if cache {
+			INTERSECTIONS_CACHE.write().insert(cache_key, Arc::clone(&intersections));
+		}
+		
+		intersections
 	}
 }
 
@@ -440,36 +463,70 @@ impl std::fmt::Display for Crossword<'_>
 	}
 }
 
-#[cfg(test)] mod find_intersections
+#[cfg(test)] mod find_intersections_uncached
 {
 	use super::*;
 
 	#[test] fn one()
 	{
-		assert_eq!( Crossword::find_intersections(w!("0123"), w!("0---")), vec![(0,0)] );
-		assert_eq!( Crossword::find_intersections(w!("0123"), w!("-1--")), vec![(1,1)] );
-		assert_eq!( Crossword::find_intersections(w!("0123"), w!("--2-")), vec![(2,2)] );
-		assert_eq!( Crossword::find_intersections(w!("0123"), w!("---3")), vec![(3,3)] );
+		assert_eq!( *Crossword::find_intersections(w!("0123"), w!("0---"), false), [(0,0)] );
+		assert_eq!( *Crossword::find_intersections(w!("0123"), w!("-1--"), false), [(1,1)] );
+		assert_eq!( *Crossword::find_intersections(w!("0123"), w!("--2-"), false), [(2,2)] );
+		assert_eq!( *Crossword::find_intersections(w!("0123"), w!("---3"), false), [(3,3)] );
 		
-		assert_eq!( Crossword::find_intersections(w!("0123"), w!("0")), vec![(0,0)] );
-		assert_eq!( Crossword::find_intersections(w!("0123"), w!("1")), vec![(1,0)] );
-		assert_eq!( Crossword::find_intersections(w!("0123"), w!("2")), vec![(2,0)] );
-		assert_eq!( Crossword::find_intersections(w!("0123"), w!("3")), vec![(3,0)] );
+		assert_eq!( *Crossword::find_intersections(w!("0123"), w!("0"), false), [(0,0)] );
+		assert_eq!( *Crossword::find_intersections(w!("0123"), w!("1"), false), [(1,0)] );
+		assert_eq!( *Crossword::find_intersections(w!("0123"), w!("2"), false), [(2,0)] );
+		assert_eq!( *Crossword::find_intersections(w!("0123"), w!("3"), false), [(3,0)] );
 	}
 
 	#[test] fn two()
 	{
-		assert_eq!( Crossword::find_intersections(w!("0123"), w!("0-3")), vec![(0,0), (3,2)] );
+		assert_eq!( *Crossword::find_intersections(w!("0123"), w!("0-3"), false), [(0,0), (3,2)] );
 	}
 
 	#[test] fn all()
 	{
-		assert_eq!( Crossword::find_intersections(w!("0123"), w!("0123")), vec![(0,0), (1,1), (2,2), (3,3)] );
+		assert_eq!( *Crossword::find_intersections(w!("0123"), w!("0123"), false), [(0,0), (1,1), (2,2), (3,3)] );
 	}
 
 	#[test] fn abc()
 	{
-		assert_eq!( Crossword::find_intersections(w!("aaa"), w!("abcdef")), vec![(0,0), (1,0), (2,0)] );
-		assert_eq!( Crossword::find_intersections(w!("ccc"), w!("abcdef")), vec![(0,2), (1,2), (2,2)] );
+		assert_eq!( *Crossword::find_intersections(w!("aaa"), w!("abcdef"), false), [(0,0), (1,0), (2,0)] );
+		assert_eq!( *Crossword::find_intersections(w!("ccc"), w!("abcdef"), false), [(0,2), (1,2), (2,2)] );
+	}
+}
+
+#[cfg(test)] mod find_intersections_cached
+{
+	use super::*;
+
+	#[test] fn one()
+	{
+		assert_eq!( *Crossword::find_intersections(w!("0123"), w!("0---"), true), [(0,0)] );
+		assert_eq!( *Crossword::find_intersections(w!("0123"), w!("-1--"), true), [(1,1)] );
+		assert_eq!( *Crossword::find_intersections(w!("0123"), w!("--2-"), true), [(2,2)] );
+		assert_eq!( *Crossword::find_intersections(w!("0123"), w!("---3"), true), [(3,3)] );
+		
+		assert_eq!( *Crossword::find_intersections(w!("0123"), w!("0"), true), [(0,0)] );
+		assert_eq!( *Crossword::find_intersections(w!("0123"), w!("1"), true), [(1,0)] );
+		assert_eq!( *Crossword::find_intersections(w!("0123"), w!("2"), true), [(2,0)] );
+		assert_eq!( *Crossword::find_intersections(w!("0123"), w!("3"), true), [(3,0)] );
+	}
+
+	#[test] fn two()
+	{
+		assert_eq!( *Crossword::find_intersections(w!("0123"), w!("0-3"), true), [(0,0), (3,2)] );
+	}
+
+	#[test] fn all()
+	{
+		assert_eq!( *Crossword::find_intersections(w!("0123"), w!("0123"), true), [(0,0), (1,1), (2,2), (3,3)] );
+	}
+
+	#[test] fn abc()
+	{
+		assert_eq!( *Crossword::find_intersections(w!("aaa"), w!("abcdef"), true), [(0,0), (1,0), (2,0)] );
+		assert_eq!( *Crossword::find_intersections(w!("ccc"), w!("abcdef"), true), [(0,2), (1,2), (2,2)] );
 	}
 }

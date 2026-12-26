@@ -19,7 +19,7 @@ impl InitStrategy
 					let mut branch1 = exp.clone();
 					branch1.crossword.try_insert_word((0, 0), ACROSS, &first).unwrap();
 
-					for (i, j) in Crossword::find_intersections(&first, second) {
+					for &(i, j) in Crossword::find_intersections(&first, second, true).iter() {
 						let mut branch2 = branch1.clone();
 
 						let x = 0 + i as isize;
