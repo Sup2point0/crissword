@@ -1,7 +1,5 @@
 use crate::*;
 
-use itertools::Itertools;
-
 use std::sync::atomic::{ Ordering };
 
 
@@ -110,16 +108,18 @@ impl<'s> Explorer<'s>
 		let score = self.strategies.score.evaluate(&self);
 
 		/* Atomically update high score */
-		let mut data = self.stats.high_score.lock().unwrap();
+		{
+			let mut data = self.stats.high_score.lock().unwrap();
 
-		if score > *data {
-			*data = score;
-			std::mem::drop(data);
-			
-			println!(
-				"{}\nScore: {CYAN}{score}{GREY} · {WHITE}Size: {CYAN}{}×{}{GREY} · {WHITE}Words Left: {CYAN}{}{GREY} · {WHITE}Strategies: {CYAN}{:?}{WHITE}\n",
-				self.crossword, self.crossword.width(), self.crossword.height(), self.targets.len(), self.strategies,
-			);
+			if score > *data {
+				*data = score;
+				std::mem::drop(data);
+				
+				println!(
+					"{}\nScore: {CYAN}{score}{GREY} · {WHITE}Size: {CYAN}{}×{}{GREY} · {WHITE}Words Left: {CYAN}{}{GREY} · {WHITE}Strategies: {CYAN}{:?}{WHITE}\n",
+					self.crossword, self.crossword.width(), self.crossword.height(), self.targets.len(), self.strategies,
+				);
+			}
 		}
 		
 		out.push(self, score);
@@ -139,7 +139,7 @@ impl<'s> Explorer<'s>
 
 		let cwd = &self.crossword;
 
-		for existing in cwd.words().collect_vec()
+		for existing in cwd.words()
 		{
 			for (i, j) in Crossword::find_intersections(&existing.answer, word)
 			{
