@@ -1,14 +1,17 @@
 use crate::*;
 
 
+pub type WordPick<'s> = (Str<'s>, WordPriority);
+
+
 /// A strategy for picking the next word to try inserting into the crossword.
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
 pub enum PickStrategy
 {
 	LONGEST,
 	SHORTEST,
-	INTERSECT,
-	// Temperature,
+	// INTERSECT,
+	// TEMPERATURE,
 }
 
 impl PickStrategy
@@ -27,13 +30,13 @@ impl PickStrategy
 	/// Returns `None` if both target words and optional words have been exhausted (which is unlikely, but possible!).
 	pub fn pick_next_word<'s>(&self,
 		explorer: &mut Explorer<'s>,
-	) -> Option<(Str<'s>, WordPriority)>
+	) -> Vec<WordPick<'s>>
 	{
 		match self
 		{
 			Self::LONGEST => Self::longest(explorer),
 			Self::SHORTEST => Self::shortest(explorer),
-			Self::INTERSECT => Self::best_intersect(explorer),
+			// Self::INTERSECT => Self::best_intersect(explorer),
 		}
 	}
 }

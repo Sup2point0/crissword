@@ -26,7 +26,7 @@ pub use init::{ InitStrategy };
 
 /// # Word-picking strategies
 pub mod pick;
-pub use pick::{ PickStrategy };
+pub use pick::{ PickStrategy, WordPick };
 
 /// # Crossword scoring strategies
 pub mod score;
