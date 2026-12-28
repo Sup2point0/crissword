@@ -44,7 +44,7 @@ impl std::fmt::Display for ExplorerStats
 		}
 
 		let started = self.branches_started.load(Ordering::Relaxed);
-		write!(f, "{GREY}, {YELLOW}{}k{WHITE} started", started / 1000)?;
+		write!(f, "{GREY}, {YELLOW}{}k{WHITE} branches", started / 1000)?;
 
 		let elapsed = self.started_at.elapsed();
 		let rate = (started as f64 / elapsed.as_secs() as f64 / 1000.0).round();

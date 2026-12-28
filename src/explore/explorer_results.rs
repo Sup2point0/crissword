@@ -119,6 +119,10 @@ impl<T> IntoIterator for BoundedMinHeap<T>
 {
 	use super::*;
 
+	use rayon::prelude::*;
+
+	use std::collections::{ HashSet };
+
 	#[test] fn one_thread()
 	{
 		let results = BoundedMinHeap::with_limit(1);
@@ -134,5 +138,35 @@ impl<T> IntoIterator for BoundedMinHeap<T>
 		results.push('y', 0.0);
 		results.push('x', 1.0);
 		assert_eq!( results.into_iter().next(), Some('x') );
+	}
+
+	#[test] fn many_threads()
+	{
+		let results = BoundedMinHeap::with_limit(8);
+
+		std::thread::scope(|scope| {
+			let r = &results;
+
+			for i in 0..16 {
+				scope.spawn(move || r.push(i, i as f32));
+			}
+		});
+
+		assert_eq!(
+			results.into_iter().collect::<HashSet<_>>(),
+			(8..16).collect::<HashSet<_>>()
+		);
+	}
+
+	#[test] fn very_many_threads()
+	{
+		let results = BoundedMinHeap::with_limit(64);
+
+		(0..4096).into_par_iter().for_each(|i| results.push(i, i as f32));
+
+		assert_eq!(
+			results.into_iter().collect::<HashSet<_>>(),
+			((4096 - 64)..4096).collect::<HashSet<_>>()
+		);
 	}
 }
